@@ -1,8 +1,10 @@
 # Keeps data.json in step with canton-foundation/wallets, and each wallet's
 # logo up to date (scripts/fetch_logos.py).
-# Runs every hour, when a logo is added or changed here (so it goes live a
-# minute or two after its PR merges), and on demand from the Actions tab
-# ("Run workflow"). If nothing changed, nothing is committed.
+# Scheduled every hour, though GitHub often runs it only every few hours.
+# Also runs when a logo is added or changed here (so it goes live a minute
+# or two after its PR merges), and on demand from the Actions tab ("Run
+# workflow"). If nothing changed, nothing is committed. Only ever runs on
+# main: started on another branch or a tag, it does nothing.
 #
 # Must live in the site repo at: .github/workflows/sync-data.yml
 name: Sync wallet data
@@ -25,6 +27,7 @@ concurrency:
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20        # the logo update gets 10 of them at most
     steps:
@@ -54,18 +57,19 @@ jobs:
         run: python3 scripts/build_data.py --src _wallets_src --out data.json --fetch-logos
 
       # 4. Commit only if the wallet data or the logos changed. generated_at
-      #    always changes, so compare data.json with that line ignored. The
-      #    sync only ever writes logos.json and <wallet-name>.png files.
+      #    always changes, so compare data.json with that line ignored. Never
+      #    commits the .tmp files a stopped logo update could leave.
       - name: Commit if changed
         run: |
-          if git diff --quiet -I '"generated_at"' -- data.json && [ -z "$(git status --porcelain -- assets/logos/logos.json 'assets/logos/*.png')" ]; then
+          if git diff --quiet -I '"generated_at"' -- data.json && [ -z "$(git status --porcelain -- assets/logos ':(exclude)*.tmp')" ]; then
             echo "No wallet changes."
             git checkout -- data.json
             exit 0
           fi
+          base=$(git rev-parse HEAD)
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- data.json assets/logos/logos.json 'assets/logos/*.png'
+          git add -A -- data.json assets/logos ':(exclude)*.tmp'
           subject="Sync wallet data from canton-foundation/wallets@$(git -C _wallets_src rev-parse --short HEAD)"
           logos=$(git diff --cached --name-only --diff-filter=AM -- 'assets/logos/*.png' | sed 's|.*/||' | paste -sd, - | sed 's/,/, /g')
           if [ -n "$logos" ]; then
@@ -73,4 +77,14 @@ jobs:
           else
             git commit -m "$subject"
           fi
-          git push
+          if ! git push; then
+            # Someone else's commit reached main while this ran (two logo PRs
+            # merged back to back, say). The run that commit started, or the
+            # next one, syncs everything.
+            git fetch -q origin main
+            if [ "$(git rev-parse origin/main)" != "$base" ]; then
+              echo "::notice::main moved on while this ran; the next run will sync."
+              exit 0
+            fi
+            exit 1
+          fi

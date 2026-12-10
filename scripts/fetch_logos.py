@@ -22,7 +22,9 @@ For each wallet, in this order:
          d. the Chrome Web Store extension the website links to
          e. the page's preview image (og:image), only when it is square
          f. a store app that only shares the website's domain (see below)
-       Within each of these, an icon that fills its square beats a bare mark.
+       Within each of these, an app icon that fills its square beats a bare
+       mark found first (a favicon never does). Placeholder icons that web
+       frameworks ship (Next.js, Create React App) are never used.
        A store app is the wallet's own when it carries the wallet's name,
        when the listing's website is the app's store page, or when it links
        back to the website. If the website is one page of a bigger site
@@ -62,7 +64,6 @@ Usage:
 import argparse          # reads command-line options
 import codecs            # tells ordinary charsets from other codecs
 import datetime          # dates each logo it adds
-import glob              # finds files a stopped run left half-written
 import hashlib           # fingerprints the logos sent with listings
 import http.client       # web connections, made only to checked addresses
 import io                # lets Pillow read downloaded bytes
@@ -107,7 +108,8 @@ OUT_SIZE = 256                   # px: logos are saved this size, like the hand-
 # The only formats Pillow may open. Anything else (EPS, PDF, ...) is refused
 # before it is read: Pillow's EPS reader, for one, runs Ghostscript.
 IMAGE_FORMATS = ["PNG", "JPEG", "ICO", "WEBP", "GIF", "BMP"]
-Image.MAX_IMAGE_PIXELS = 4096 * 4096
+MAX_SIDE = 4096                  # px: the biggest image opened is MAX_SIDE x MAX_SIDE
+Image.MAX_IMAGE_PIXELS = MAX_SIDE * MAX_SIDE
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
 # Sites whose pages belong to many people. A wallet whose website is one of
@@ -134,6 +136,16 @@ PLAY_LINK = re.compile(
 CHROME_LINK = re.compile(
     r"chrome(?:webstore)?\.google\.com/(?:webstore/)?detail/(?:[^/\s\"'<>?#]{1,200}/)?([a-p]{32})(?![a-z])")
 ICON_SIZE = re.compile(r"(?<!\d)(\d{1,5})\s{0,3}[xX×]\s{0,3}(\d{1,5})(?!\d)")
+
+# Icons web frameworks ship as placeholders (sha256 of the file, first 16
+# hex digits). A site that never replaced one would get the framework's logo.
+PLACEHOLDER_ICONS = {
+    "2b8ad2d33455a8f7",          # Next.js favicon.ico, create-next-app 12.3 to 16.3 (Vercel's triangle)
+    "c386396ec70db360",          # Create React App logo192.png (the React atom)
+    "9ea4f4da7050c0cc",          # Create React App logo512.png
+    "15d08b02d78823c1",          # Create React App logo192.png, green (react-scripts 3.1.2 and 3.2.0)
+    "6c9a88867fefa248",          # Create React App logo512.png, green (react-scripts 3.1.2 and 3.2.0)
+}
 
 WHITE, NEAR_BLACK = (255, 255, 255), (17, 17, 17)
 MARK = "on a plain square"       # how a bare mark is turned into a tile
@@ -348,7 +360,11 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         fp.close()
         check_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        # Every request here is a GET, for which 308 means the same as 307;
+        # Pythons before 3.11 only know 307.
+        return super().redirect_request(req, fp, 307 if code == 308 else code, msg, headers, newurl)
+
+    http_error_308 = urllib.request.HTTPRedirectHandler.http_error_302
 
 
 # Only http and https, never through a proxy, always to checked addresses.
@@ -717,6 +733,8 @@ def open_image(body):
     try:
         image = Image.open(io.BytesIO(body), formats=IMAGE_FORMATS)
         image.load()                    # for .ico files Pillow takes the largest size
+    except (Image.DecompressionBombWarning, Image.DecompressionBombError):
+        raise Skip(f"too big: at most {MAX_SIDE} x {MAX_SIDE} px")
     except Exception as e:
         raise Skip(f"unreadable image ({type(e).__name__})")
     return image
@@ -895,9 +913,11 @@ def make_tile(image, colours, square_only=False):
     return tile, how
 
 
-def find_logo(wallet):
+def find_logo(wallet, found=None):
     """Look for the wallet's icon. Returns (tile, candidate, how); raises Skip
-    listing what was tried when nothing works."""
+    listing what was tried when nothing works. found, a dict, gets the first
+    bare mark that works as "mark", for a caller that runs out of time while
+    a better icon is still being looked for."""
     site = Site(wallet)
     tried, seen = [], set()
     for tier in (site.app_store, site.google_play, site.own_icons, site.chrome_web_store,
@@ -912,11 +932,13 @@ def find_logo(wallet):
             continue
         mark = None                     # the first bare mark, if no full icon turns up
         for cand in candidates:
-            if cand.url in seen:
-                continue
+            if cand.url in seen or (mark and cand.rank > 2):
+                continue                # once there is a mark, only an app icon may replace it, not a favicon
             seen.add(cand.url)
             try:
                 _, _, _, body = http_get(cand.url, MAX_IMAGE, "image/webp,image/png,image/*;q=0.8,*/*;q=0.5")
+                if hashlib.sha256(body).hexdigest()[:16] in PLACEHOLDER_ICONS:
+                    raise Skip("a web framework's placeholder icon")
                 tile, how = make_tile(open_image(body), cand.colours + site.colours, cand.square_only)
             except Skip as e:
                 tried.append(f"{cand.via}: {e}")
@@ -926,7 +948,10 @@ def find_logo(wallet):
                 continue
             if how != MARK:
                 return tile, cand, how
-            mark = mark or (tile, cand, how)
+            if not mark:
+                mark = (tile, cand, how)
+                if found is not None:
+                    found["mark"] = mark
         if mark:
             return mark
     raise Skip("; ".join(site.notes + tried) or "no icon found")
@@ -1001,8 +1026,11 @@ def update_logos(wallets, logos_dir=LOGOS_DIR, src_dir=None, out_dir=None, only=
     earlier lookup found. Returns [(slug, "added" or "skipped", detail)]."""
     manifest = load_manifest(os.path.join(logos_dir, "logos.json"))
     out_dir = out_dir or logos_dir
-    for leftover in glob.glob(os.path.join(out_dir, "*.tmp")):    # from a run that was stopped
-        os.remove(leftover)
+    # Files a stopped run left half-written (only this script's own).
+    slugs = [w.get("slug") for w in wallets if isinstance(w, dict)]
+    for name in ["logos.json"] + [f"{s}.png" for s in slugs if isinstance(s, str) and SAFE_SLUG.fullmatch(s)]:
+        if os.path.isfile(os.path.join(out_dir, name + ".tmp")):
+            os.remove(os.path.join(out_dir, name + ".tmp"))
     out_path = os.path.join(out_dir, "logos.json")
     out_manifest = load_manifest(out_path)
     in_place = os.path.realpath(out_dir) == os.path.realpath(logos_dir)
@@ -1055,11 +1083,14 @@ def update_logos(wallets, logos_dir=LOGOS_DIR, src_dir=None, out_dir=None, only=
         if time.monotonic() > stop_at:
             skipped(slug, "no logo looked up: out of time on this run")
             return
+        found = {}
         try:
-            tile, cand, how = with_time_limit(WALLET_TIME, find_logo, wallet)
+            tile, cand, how = with_time_limit(WALLET_TIME, find_logo, wallet, found)
         except Exception as e:              # Skip, or a bug: either way, carry on with the next wallet
-            skipped(slug, f"no logo found: {reason(e)}")
-            return
+            if "mark" not in found:
+                skipped(slug, f"no logo found: {reason(e)}")
+                return
+            tile, cand, how = found["mark"]     # found before the time ran out
         source = cand.listing or cand.url
         record(slug, {"src": save_logo(tile, out_dir, slug), "fill": True, "source": source, "fetched": today},
                f"{cand.via}, {how}: {source}")

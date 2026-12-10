@@ -33,7 +33,7 @@ Usage:
 
 import argparse          # reads command-line options (--src, --out)
 import datetime          # timestamps the build
-import glob              # finds every wallets/*.yaml file (and files a stopped logo update left)
+import glob              # finds every wallets/*.yaml file
 import hashlib           # fingerprints logo files for their URLs
 import json              # writes data.json
 import os                # path handling
@@ -66,6 +66,8 @@ LOGOS_DIR = os.path.normpath(os.path.join(SCRIPTS_DIR, os.pardir, "assets", "log
 LOGO_TYPES = ("png", "svg", "webp", "jpg", "jpeg")
 # A logo's file name: what the site's app.js accepts.
 LOGO_FILE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*")
+# Wallet names fetch_logos.py saves files for (<slug>.png).
+SAFE_SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 # The longest --fetch-logos may take before it is stopped.
 LOGO_TIME = 10 * 60
 
@@ -220,15 +222,20 @@ def update_logos(wallets, logos_dir, src):
         print(f"Logo update stopped after {LOGO_TIME // 60} minutes, building with the logos there are")
     finally:
         os.remove(f.name)
-        for leftover in glob.glob(os.path.join(logos_dir, "*.tmp")):   # half-written when it was stopped
-            os.remove(leftover)
+        # Files fetch_logos.py left half-written if it was stopped.
+        slugs = [w["slug"] for w in wallets if isinstance(w["slug"], str) and SAFE_SLUG.fullmatch(w["slug"])]
+        for name in ["logos.json"] + [f"{slug}.png" for slug in slugs]:
+            if os.path.isfile(os.path.join(logos_dir, name + ".tmp")):
+                os.remove(os.path.join(logos_dir, name + ".tmp"))
 
 
 def add_logos(wallets, logos_dir):
     """Give each wallet its logo, or None: its entry in
     assets/logos/logos.json, or else a file named after it
     (assets/logos/<slug>.png, .svg, ...), shown as an app icon filling its
-    tile. An entry of null keeps the monogram.
+    tile. An entry of null keeps the monogram. If the file an entry names
+    can't be used, a file named after the wallet is, if there is one. Any
+    problem is printed and, on GitHub, listed in the run summary.
 
     Each file's URL ends in ?v=<fingerprint of the file>, so a replaced logo
     is never served stale from a cache."""
@@ -239,30 +246,60 @@ def add_logos(wallets, logos_dir):
         manifest = {}
 
     def url(file):
+        """assets/logos/<file>?v=<fingerprint>; ValueError if it can't be used."""
         if not isinstance(file, str) or not LOGO_FILE.fullmatch(file):
             raise ValueError(f"not a file name in assets/logos/ (letters, digits, . _ - only): {file!r}")
-        with open(os.path.join(logos_dir, file), "rb") as f:
-            fingerprint = hashlib.sha256(f.read()).hexdigest()[:10]
+        try:
+            with open(os.path.join(logos_dir, file), "rb") as f:
+                fingerprint = hashlib.sha256(f.read()).hexdigest()[:10]
+        except OSError as e:
+            raise ValueError(f"can't read assets/logos/{file} ({e.strerror or type(e).__name__})") from None
         return f"assets/logos/{file}?v={fingerprint}"
 
+    problems = []
     for w in wallets:
-        if w["slug"] in manifest:
-            entry = manifest[w["slug"]]
-            if entry is None:
-                continue                 # set to keep its monogram
-        else:
-            file = next((f"{w['slug']}.{kind}" for kind in LOGO_TYPES
-                         if os.path.isfile(os.path.join(logos_dir, f"{w['slug']}.{kind}"))), None)
-            if not file:
-                continue
-            entry = {"src": file, "fill": True}
+        slug = w["slug"]
+        if not isinstance(slug, str):
+            continue                     # a wallet-name that isn't text gets no logo
+        # A file named after the wallet; url() reports it if its name can't be used.
+        named = next((f"{slug}.{kind}" for kind in LOGO_TYPES if not any(c in slug for c in "/\\")
+                      and os.path.isfile(os.path.join(logos_dir, f"{slug}.{kind}"))), None)
+        entry = manifest.get(slug, {"src": named, "fill": True} if named else None)
+        if entry is None:
+            continue                     # no logo, or set to keep its monogram
         try:
-            logo = {"src": url(entry["src"]), "fill": bool(entry.get("fill"))}
-            if entry.get("on_light"):
+            if not isinstance(entry, dict):
+                raise ValueError(f"its logos.json entry is not an object: {json.dumps(entry)[:80]}")
+            logo = {"src": url(entry.get("src")), "fill": bool(entry.get("fill"))}
+        except ValueError as e:
+            if named and not (isinstance(entry, dict) and entry.get("src") == named):
+                try:
+                    w["logo"] = {"src": url(named), "fill": True}
+                    problems.append(f"{slug}: {e}; used {named} instead")
+                except ValueError as e2:
+                    problems.append(f"{slug}: left out: {e}; {e2}")
+            else:
+                problems.append(f"{slug}: left out: {e}")
+            continue
+        if entry.get("on_light"):
+            try:
                 logo["on_light"] = url(entry["on_light"])
-            w["logo"] = logo
-        except (OSError, KeyError, TypeError, ValueError) as e:
-            print(f"Logo for {w['slug']} left out: {e!r}")
+            except ValueError as e:
+                problems.append(f"{slug}: light-theme version left out: {e}")
+        w["logo"] = logo
+
+    # Printable ASCII only: the text has wallet and file names from elsewhere,
+    # and must never pass for a GitHub workflow command.
+    problems = [re.sub(r"[^\x20-\x7e]", "?", p).replace("##[", "# #[") for p in problems]
+    for problem in problems:
+        print(f"Logo for {problem}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if problems and summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("### Logo problems\n\n")
+            for problem in problems:
+                f.write("- `" + problem.replace("`", "'") + "`\n")
+            f.write("\n")
 
 
 def source_commit(src):
