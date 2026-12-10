@@ -23,27 +23,6 @@
     ["walletconnect_support", "WalletConnect"],
   ];
 
-  // Wallet logos in assets/logos/, keyed by listing slug. "onLight" is a
-  // second file for the light theme, for marks that are too pale to see
-  // there; "fill" logos are complete app icons that cover the whole tile.
-  // Wallets not listed here keep the two-letter monogram.
-  const LOGOS = {
-    "dfns": { src: "dfns.png", fill: true },
-    "send": { src: "send.svg", fill: true },
-    "askardex-wallet": { src: "askardex-wallet.png", fill: true },
-    "walley": { src: "walley.png", fill: true },
-    "blockdaemon-institutional-vault": { src: "blockdaemon-institutional-vault.png", fill: true },
-    "nightly": { src: "nightly.svg", fill: true },
-    "metatarz": { src: "metatarz.png", fill: true },
-    "ledger-wallet": { src: "ledger-wallet.png", fill: true },
-    "mahawallet": { src: "mahawallet.png", fill: true },
-    "loop": { src: "loop.png", fill: true },
-  };
-
-  // The ?v= this script was loaded with (set in the HTML pages). Logo URLs
-  // carry it too, so a replaced logo file isn't served stale from cache.
-  const ASSET_V = document.currentScript ? new URL(document.currentScript.src).searchParams.get("v") || "" : "";
-
   // Inline SVG icons (stroke uses currentColor so CSS sets the colour).
   const ICON = {
     check: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -77,15 +56,23 @@
     return (name.slice(0, 1).toUpperCase() + name.slice(1, 2).toLowerCase());
   }
 
-  // The square tile beside a wallet's name: its logo if LOGOS has one,
-  // otherwise its initials. Hidden from screen readers because the name is
-  // always printed right next to it.
+  // A logo URL from data.json, only if it points into assets/logos/.
+  function logoUrl(src) {
+    return /^assets\/logos\/[\w.-]+(\?v=\w+)?$/.test(src || "") ? esc(src) : "";
+  }
+
+  // The square tile beside a wallet's name: its logo if it has one (from
+  // assets/logos/logos.json, copied into data.json by build_data.py),
+  // otherwise its initials. "fill" logos are complete app icons that cover
+  // the whole tile; "on_light" is a second file for the light theme, for
+  // marks too pale to see there. Hidden from screen readers because the
+  // name is always printed right next to it.
   function tile(w) {
-    const logo = LOGOS[w.slug];
-    if (!logo) return `<span class="mono-tile" aria-hidden="true">${esc(initials(w.name))}</span>`;
-    const url = (file) => `assets/logos/${file}${ASSET_V ? "?v=" + ASSET_V : ""}`;
-    let imgs = `<img src="${url(logo.src)}" alt=""${logo.onLight ? ' class="on-dark"' : ""}>`;
-    if (logo.onLight) imgs += `<img src="${url(logo.onLight)}" alt="" class="on-light">`;
+    const logo = w.logo || {};
+    const src = logoUrl(logo.src), onLight = logoUrl(logo.on_light);
+    if (!src) return `<span class="mono-tile" aria-hidden="true">${esc(initials(w.name))}</span>`;
+    let imgs = `<img src="${src}" alt=""${onLight ? ' class="on-dark"' : ""}>`;
+    if (onLight) imgs += `<img src="${onLight}" alt="" class="on-light">`;
     return `<span class="mono-tile${logo.fill ? " mono-tile--fill" : ""}" aria-hidden="true">${imgs}</span>`;
   }
 
