@@ -1,0 +1,13 @@
+{
+ "dfns": {"src": "dfns.png", "fill": true},
+ "send": {"src": "send.svg", "fill": true},
+ "askardex-wallet": {"src": "askardex-wallet.png", "fill": true},
+ "walley": {"src": "walley.png", "fill": true},
+ "blockdaemon-institutional-vault": {"src": "blockdaemon-institutional-vault.png", "fill": true},
+ "nightly": {"src": "nightly.svg", "fill": true},
+ "metatarz": {"src": "metatarz.png", "fill": true},
+ "ledger-wallet": {"src": "ledger-wallet.png", "fill": true},
+ "mahawallet": {"src": "mahawallet.png", "fill": true},
+ "loop": {"src": "loop.png", "fill": true},
+ "console-wallet": {"src": "console-wallet.png", "fill": true, "source": "https://apps.apple.com/us/app/console-wallet/id6754840343", "fetched": "2026-12-10"}
+}

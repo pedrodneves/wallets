@@ -1,6 +1,8 @@
-# Keeps data.json in step with canton-foundation/wallets.
-# Runs every hour, and on demand from the Actions tab ("Run workflow").
-# If the wallets repo hasn't changed, nothing is committed.
+# Keeps data.json in step with canton-foundation/wallets, and each wallet's
+# logo up to date (scripts/fetch_logos.py).
+# Runs every hour, when a logo is added or changed here (so it goes live a
+# minute or two after its PR merges), and on demand from the Actions tab
+# ("Run workflow"). If nothing changed, nothing is committed.
 #
 # Must live in the site repo at: .github/workflows/sync-data.yml
 name: Sync wallet data
@@ -8,10 +10,14 @@ name: Sync wallet data
 on:
   schedule:
     - cron: "17 * * * *"      # hourly, at :17 to avoid the top-of-hour rush
+  push:
+    branches: [main]
+    paths:
+      - "assets/logos/**"      # a logo added or changed here by hand
   workflow_dispatch: {}        # manual "Run workflow" button
 
 permissions:
-  contents: write              # needed to commit the refreshed data.json
+  contents: write              # needed to commit the refreshed data.json and logos
 
 concurrency:
   group: sync-data
@@ -20,6 +26,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 20        # the logo update gets 10 of them at most
     steps:
       # 1. This site's repo
       - uses: actions/checkout@v4
@@ -34,24 +41,36 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyYAML
-        run: pip install pyyaml
+      - name: Install PyYAML and Pillow
+        run: pip install pyyaml pillow
 
-      # 3. Rebuild data.json
+      # 3. Rebuild data.json. --fetch-logos first brings in each wallet's own
+      #    logo from _wallets_src/logos/ when it is new or changed, and looks
+      #    one up on the web for any wallet that still has none. That part is
+      #    stopped after 10 minutes, and data.json is written either way. A
+      #    wallet whose icon can't be found keeps its monogram and is tried
+      #    again next run.
       - name: Build data.json
-        run: python3 scripts/build_data.py --src _wallets_src --out data.json
+        run: python3 scripts/build_data.py --src _wallets_src --out data.json --fetch-logos
 
-      # 4. Commit only if the wallet data itself changed. generated_at always
-      #    changes, so compare the file with that line ignored.
+      # 4. Commit only if the wallet data or the logos changed. generated_at
+      #    always changes, so compare data.json with that line ignored. The
+      #    sync only ever writes logos.json and <wallet-name>.png files.
       - name: Commit if changed
         run: |
-          if git diff --quiet -I '"generated_at"' -- data.json; then
+          if git diff --quiet -I '"generated_at"' -- data.json && [ -z "$(git status --porcelain -- assets/logos/logos.json 'assets/logos/*.png')" ]; then
             echo "No wallet changes."
             git checkout -- data.json
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
-          git commit -m "Sync wallet data from canton-foundation/wallets@$(git -C _wallets_src rev-parse --short HEAD)"
+          git add -- data.json assets/logos/logos.json 'assets/logos/*.png'
+          subject="Sync wallet data from canton-foundation/wallets@$(git -C _wallets_src rev-parse --short HEAD)"
+          logos=$(git diff --cached --name-only --diff-filter=AM -- 'assets/logos/*.png' | sed 's|.*/||' | paste -sd, - | sed 's/,/, /g')
+          if [ -n "$logos" ]; then
+            git commit -m "$subject" -m "Logos added or replaced: $logos (sources in assets/logos/logos.json)"
+          else
+            git commit -m "$subject"
+          fi
           git push
