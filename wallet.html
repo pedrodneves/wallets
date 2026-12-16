@@ -5,29 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wallet — Canton Wallet Directory</title>
   <meta name="description" content="A Canton Network wallet's listing, claims and evidence.">
-  <meta name="theme-color" content="#090410" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fdfcfc" media="(prefers-color-scheme: light)">
-  <!-- Canton "C" favicon, same file as sv-cal.canton.foundation -->
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta name="theme-color" content="#030206">
+  <!-- Yellow Canton symbol, same icon as the Canton Foundation site; the
+       square dark "C" stays as the home-screen icon -->
+  <link rel="icon" type="image/png" href="assets/canton-symbol-yellow.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
-  <!-- IBM Plex Sans (Canton body font), IBM Plex Mono, and Krona One for wide display headings -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Krona+One&display=swap" rel="stylesheet">
-  <!-- Apply the saved theme before the page paints (dark is the default) -->
-  <script>
-    try { if (localStorage.getItem("wallets-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
-  </script>
+  <!-- IBM Plex Sans + Mono are self-hosted in assets/fonts (see styles.css) -->
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Bump ?v= when styles.css or app.js change, to bust browser caches -->
-  <link rel="stylesheet" href="assets/styles.css?v=10">
+  <link rel="stylesheet" href="assets/styles.css?v=11">
 </head>
 <body data-page="wallet">
   <a class="skip" href="#main">Skip to content</a>
-  <!-- Header and footer are drawn by app.js so all pages share one nav -->
-  <header class="site-header" id="site-header"></header>
+  <!-- Fixed background wash and the reading-progress line (CF theme) -->
+  <div class="atmos" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
+  <!-- Nav and footer are drawn by app.js so all pages share them -->
+  <header class="navwrap" id="site-header"></header>
   <main id="main"><div class="wrap state-msg">Loading wallet data…</div></main>
-  <footer class="site-footer" id="site-footer"></footer>
+  <footer class="foot" id="site-footer"></footer>
   <noscript><div class="wrap state-msg">This site needs JavaScript. The same data is in <a href="https://github.com/canton-foundation/wallets/blob/main/WALLET_DIRECTORY.md">WALLET_DIRECTORY.md</a>.</div></noscript>
-  <script src="assets/app.js?v=10"></script>
+  <script src="assets/app.js?v=11"></script>
 </body>
 </html>

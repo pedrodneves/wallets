@@ -12,7 +12,7 @@ this repo only holds the site that displays it.
 
 Filters are kept in the URL, so any filtered view can be shared as a link.
 
-A **Light / Dark** button in the header switches theme. Dark is the default; the choice is remembered in the browser (`localStorage` key `wallets-theme`). Theme colours are the tokens in `:root` (dark) and `:root[data-theme="light"]` in `assets/styles.css`.
+The look follows the Canton Foundation site theme: dark only, IBM Plex Sans and Plex Mono, white primary buttons, lilac for links and labels, and Canton Yellow kept for the "List your wallet" button and the small diamond markers. Colours, radii and type sizes are the tokens in `:root` in `assets/styles.css`.
 
 ## Files
 
@@ -20,8 +20,10 @@ A **Light / Dark** button in the header switches theme. Dark is the default; the
 index.html  matrix.html  wallet.html   page shells (all drawing happens in app.js)
 assets/styles.css                     theme tokens in :root + all styles
 assets/app.js                         loads data.json and renders each page
-assets/Canton-Foundation-Logo-Dark.svg   official wordmark (same as sv-cal)
-assets/favicon.png                    Canton "C" favicon (same as sv-cal)
+assets/Canton-Foundation-Logo-Dark.svg   official wordmark (same file as the CF site)
+assets/canton-symbol-yellow.png       favicon, the yellow Canton symbol (same as the CF site)
+assets/favicon.png                    square Canton "C", used as the home-screen icon
+assets/fonts/                         IBM Plex Sans + Mono (woff2) and their licence, OFL.txt
 assets/logos/                         wallet logos, named by listing slug (see below)
 assets/logos/logos.json               which logo belongs to which listing
 data.json                             generated, do not edit by hand
@@ -64,7 +66,7 @@ A file named after the listing is shown as an app icon that fills the whole tile
 "<wallet-name>": {"src": "<file>", "fill": true}
 ```
 
-`fill` means an app icon that covers the whole tile. Leave it out for a bare mark, which sits inset on the purple tile, and add `"on_light": "<file>"` if the mark needs a second version for the light theme. To keep the monogram for a listing, whatever it sends, set its entry to `null`.
+`fill` means an app icon that covers the whole tile. Leave it out for a bare mark, which sits inset on the dark lilac tile. (An `"on_light"` file is still accepted, but the site is dark only, so it isn't shown.) To keep the monogram for a listing, whatever it sends, set its entry to `null`.
 
 To see what the web lookup would pick, without changing anything here:
 
@@ -82,4 +84,4 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-After changing `styles.css` or `app.js`, bump the `?v=` number (currently 10) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.
+After changing `styles.css` or `app.js`, bump the `?v=` number (currently 11) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.
