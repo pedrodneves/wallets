@@ -16,11 +16,11 @@
   const CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md";
   const LIST_URL = CONTRIBUTING + "#applying-as-a-new-wallet-provider";
   const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
-  // CF logo. Dark theme: the CF site's lockup for black backgrounds (yellow
-  // C, white wordmark; same file as the CF site's canton-foundation.png).
-  // Light theme: the CF logo for light backgrounds, the C in Canton Black
-  // beside the grey wordmark, since yellow and white disappear on light.
-  const LOGO = { dark: "assets/Canton-Foundation-Logo-Dark.png", light: "assets/Canton-Foundation-Logo-Light.svg" };
+  // CF logos, as in the Canton Foundation logo pack. CF names them by the
+  // logo's own colour: the Light logo (white lines between the diamonds of
+  // the C) is for dark backgrounds, the Dark logo (black lines) for light
+  // ones. ?v= is the HTML's version number, so a new logo is never stale.
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Light.svg?v=15", light: "assets/Canton-Foundation-Logo-Dark.svg?v=15" };
   // Browser UI colour (<meta name="theme-color">) for each theme.
   const THEME_COLOR = { dark: "#030206", light: "#F5F4EF" };
 
