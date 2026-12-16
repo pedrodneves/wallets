@@ -20,8 +20,8 @@ The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, 
 index.html  matrix.html  wallet.html   page shells (all drawing happens in app.js)
 assets/styles.css                     theme tokens in :root + all styles
 assets/app.js                         loads data.json and renders each page
-assets/Canton-Foundation-Logo-Dark.svg   official wordmark (same file as the CF site)
-assets/Canton-Foundation-Logo-Light.svg  the same with dark lettering, for the light theme
+assets/Canton-Foundation-Logo-Dark.png   CF logo for dark backgrounds: yellow C, white wordmark (same file as the CF site)
+assets/Canton-Foundation-Logo-Light.svg  the logo in dark, for the light theme
 assets/canton-symbol-yellow.png       favicon, the yellow Canton symbol (same as the CF site)
 assets/favicon.png                    square Canton "C", used as the home-screen icon
 assets/fonts/                         IBM Plex Sans + Mono (woff2) and their licence, OFL.txt
@@ -85,4 +85,4 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-After changing `styles.css` or `app.js`, bump the `?v=` number (currently 12) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.
+After changing `styles.css` or `app.js`, bump the `?v=` number (currently 13) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.
