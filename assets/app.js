@@ -16,7 +16,11 @@
   const CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md";
   const LIST_URL = CONTRIBUTING + "#applying-as-a-new-wallet-provider";
   const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
-  const LOGO = "assets/Canton-Foundation-Logo-Dark.svg";   // CF wordmark, same file as the CF site
+  // CF wordmark: the CF site's file for the dark theme, and a copy with
+  // dark lettering for the light theme.
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Dark.svg", light: "assets/Canton-Foundation-Logo-Light.svg" };
+  // Browser UI colour (<meta name="theme-color">) for each theme.
+  const THEME_COLOR = { dark: "#030206", light: "#F7F6F1" };
 
   // The four features shown on every directory card, with short labels.
   const KEY_FEATURES = [
@@ -31,6 +35,8 @@
     check: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5l4.5 1.8v3.4c0 2.8-2 4.8-4.5 5.8-2.5-1-4.5-3-4.5-5.8V3.3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     cross: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    sun: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    moon: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     github: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   };
@@ -65,14 +71,16 @@
   // The square tile beside a wallet's name: its logo if it has one (from
   // assets/logos/logos.json, copied into data.json by build_data.py),
   // otherwise its initials. "fill" logos are complete app icons that cover
-  // the whole tile. (logos.json may also name an "on_light" file; the site
-  // is dark only, so it isn't used.) Hidden from screen readers because the
+  // the whole tile; "on_light" is a second file for the light theme, for
+  // marks too pale to see there. Hidden from screen readers because the
   // name is always printed right next to it.
   function tile(w) {
     const logo = w.logo || {};
-    const src = logoUrl(logo.src);
+    const src = logoUrl(logo.src), onLight = logoUrl(logo.on_light);
     if (!src) return `<span class="mono-tile" aria-hidden="true">${esc(initials(w.name))}</span>`;
-    return `<span class="mono-tile${logo.fill ? " mono-tile--fill" : ""}" aria-hidden="true"><img src="${src}" alt=""></span>`;
+    let imgs = `<img src="${src}" alt=""${onLight ? ' class="on-dark"' : ""}>`;
+    if (onLight) imgs += `<img src="${onLight}" alt="" class="on-light">`;
+    return `<span class="mono-tile${logo.fill ? " mono-tile--fill" : ""}" aria-hidden="true">${imgs}</span>`;
   }
 
   // "2026-12-10 13:13 UTC" -> "10 Dec 2026" (anything else is shown as-is).
@@ -127,7 +135,7 @@
     document.getElementById("site-header").innerHTML = `
       <nav class="nav" aria-label="Main">
         <a class="brand" href="index.html" aria-label="Canton Foundation Wallet Directory, home">
-          <img class="brand-logo" src="${LOGO}" alt="Canton Foundation" width="94" height="26">
+          <img class="brand-logo" data-logo src="${LOGO[currentTheme()]}" alt="Canton Foundation" width="94" height="26">
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-title">Wallet Directory</span>
         </a>
@@ -140,6 +148,7 @@
         </ul>
         <div class="nav__right">
           <a class="nav__net" href="${REPO}" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true"></span></a>
+          <button type="button" class="theme-btn" id="theme-toggle"></button>
           <a class="btn btn--yellow btn--sm" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a>
           <button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span></button>
         </div>
@@ -181,6 +190,46 @@
     onScroll();
   }
 
+  // ---- Light / dark theme ----------------------------------------------
+  // The current theme lives on <html data-theme="…">. A tiny script in each
+  // page's <head> sets it before anything is drawn (no flash of the wrong
+  // theme); these functions handle the nav's sun/moon button afterwards.
+  // Dark is the default, as on the Canton Foundation site.
+
+  const THEME_KEY = "wallets-theme";   // localStorage key for the choice
+
+  // "light" or "dark", whichever is active right now.
+  function currentTheme() {
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  }
+
+  // Show the theme the button switches TO, and match the wordmark and the
+  // browser's UI colour to the theme that is on.
+  function paintTheme() {
+    const theme = currentTheme(), next = theme === "light" ? "dark" : "light";
+    const btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.innerHTML = next === "light" ? ICON.sun : ICON.moon;
+      btn.setAttribute("aria-label", `Switch to ${next} theme`);
+      btn.title = `Switch to ${next} theme`;
+    }
+    document.querySelectorAll("img[data-logo]").forEach((img) => { img.src = LOGO[theme]; });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = THEME_COLOR[theme];
+  }
+
+  // Flip the theme, remember it, repaint.
+  function toggleTheme() {
+    document.documentElement.dataset.theme = currentTheme() === "light" ? "dark" : "light";
+    try { localStorage.setItem(THEME_KEY, currentTheme()); } catch (e) { /* private mode: still works for this visit */ }
+    paintTheme();
+  }
+
+  function setupThemeToggle() {
+    paintTheme();
+    document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+  }
+
   // Soft spotlight on wallet cards that follows the pointer (CSS reads
   // --mx / --my). Skipped when the visitor prefers reduced motion.
   function setupSpotlight() {
@@ -205,7 +254,7 @@
       <div class="wrap">
         <div class="foot__grid">
           <div class="foot__brand">
-            <img src="${LOGO}" alt="Canton Foundation" width="101" height="28" loading="lazy">
+            <img data-logo src="${LOGO[currentTheme()]}" alt="Canton Foundation" width="101" height="28" loading="lazy">
             <p>Canton Network wallet providers, the features they support, and the public evidence behind each claim.</p>
             <div class="socials">
               <a href="https://www.linkedin.com/company/106042105/" target="_blank" rel="noopener">LinkedIn</a>
@@ -834,6 +883,7 @@
     const root = document.getElementById("main");
     renderHeader(page);
     setupNav();
+    setupThemeToggle();
     setupSpotlight();
     try {
       const data = await loadData();
