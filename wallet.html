@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#030206">
   <!-- Apply the saved theme before the page paints (dark is the default, as on the CF site) -->
   <script>
-    try { if (localStorage.getItem("wallets-theme") === "light") { document.documentElement.dataset.theme = "light"; document.querySelector('meta[name="theme-color"]').content = "#F7F6F1"; } } catch (e) {}
+    try { if (localStorage.getItem("wallets-theme") === "light") { document.documentElement.dataset.theme = "light"; document.querySelector('meta[name="theme-color"]').content = "#F5F4EF"; } } catch (e) {}
   </script>
   <!-- Yellow Canton symbol, same icon as the Canton Foundation site; the
        square dark "C" stays as the home-screen icon -->
@@ -17,7 +17,7 @@
   <!-- IBM Plex Sans + Mono are self-hosted in assets/fonts (see styles.css) -->
   <link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Bump ?v= when styles.css or app.js change, to bust browser caches -->
-  <link rel="stylesheet" href="assets/styles.css?v=13">
+  <link rel="stylesheet" href="assets/styles.css?v=14">
 </head>
 <body data-page="wallet">
   <a class="skip" href="#main">Skip to content</a>
@@ -29,6 +29,6 @@
   <main id="main"><div class="wrap state-msg">Loading wallet data…</div></main>
   <footer class="foot" id="site-footer"></footer>
   <noscript><div class="wrap state-msg">This site needs JavaScript. The same data is in <a href="https://github.com/canton-foundation/wallets/blob/main/WALLET_DIRECTORY.md">WALLET_DIRECTORY.md</a>.</div></noscript>
-  <script src="assets/app.js?v=13"></script>
+  <script src="assets/app.js?v=14"></script>
 </body>
 </html>

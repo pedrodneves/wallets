@@ -12,7 +12,7 @@ this repo only holds the site that displays it.
 
 Filters are kept in the URL, so any filtered view can be shared as a link.
 
-The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, white primary buttons, lilac for links and labels, and Canton Yellow kept for the "List your wallet" button and the small diamond markers. Dark is the default, as on the CF site; the sun/moon button in the nav switches to a light version, and the choice is remembered in the browser (`localStorage` key `wallets-theme`). Colours, radii and type sizes are the tokens in `:root` (dark) and `:root[data-theme="light"]` in `assets/styles.css`.
+The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, white primary buttons, lilac for links and labels, and Canton Yellow kept for the "List your wallet" button and the small diamond markers. Dark is the default, as on the CF site; the sun/moon button in the nav switches to the Canton Foundation light palette (Canton White, with a deeper purple, `#6A3FE0`, for links, labels and statuses), and the choice is remembered in the browser (`localStorage` key `wallets-theme`). Colours, radii and type sizes are the tokens in `:root` (dark) and `:root[data-theme="light"]` in `assets/styles.css`.
 
 ## Files
 
@@ -21,7 +21,7 @@ index.html  matrix.html  wallet.html   page shells (all drawing happens in app.j
 assets/styles.css                     theme tokens in :root + all styles
 assets/app.js                         loads data.json and renders each page
 assets/Canton-Foundation-Logo-Dark.png   CF logo for dark backgrounds: yellow C, white wordmark (same file as the CF site)
-assets/Canton-Foundation-Logo-Light.svg  the logo in dark, for the light theme
+assets/Canton-Foundation-Logo-Light.svg  CF logo for light backgrounds: black C, grey wordmark
 assets/canton-symbol-yellow.png       favicon, the yellow Canton symbol (same as the CF site)
 assets/favicon.png                    square Canton "C", used as the home-screen icon
 assets/fonts/                         IBM Plex Sans + Mono (woff2) and their licence, OFL.txt
@@ -85,4 +85,4 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-After changing `styles.css` or `app.js`, bump the `?v=` number (currently 13) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.
+After changing `styles.css` or `app.js`, bump the `?v=` number (currently 14) in the three HTML files so browsers fetch the new version. Logos don't need this: rebuilding `data.json` updates their fingerprints.

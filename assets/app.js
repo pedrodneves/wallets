@@ -18,11 +18,11 @@
   const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
   // CF logo. Dark theme: the CF site's lockup for black backgrounds (yellow
   // C, white wordmark; same file as the CF site's canton-foundation.png).
-  // Light theme: the C and lettering in dark, since yellow and white
-  // disappear on a light background.
+  // Light theme: the CF logo for light backgrounds, the C in Canton Black
+  // beside the grey wordmark, since yellow and white disappear on light.
   const LOGO = { dark: "assets/Canton-Foundation-Logo-Dark.png", light: "assets/Canton-Foundation-Logo-Light.svg" };
   // Browser UI colour (<meta name="theme-color">) for each theme.
-  const THEME_COLOR = { dark: "#030206", light: "#F7F6F1" };
+  const THEME_COLOR = { dark: "#030206", light: "#F5F4EF" };
 
   // The four features shown on every directory card, with short labels.
   const KEY_FEATURES = [
