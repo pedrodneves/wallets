@@ -14,6 +14,9 @@
   // Public repo the whole site is generated from.
   const REPO = "https://github.com/canton-foundation/wallets";
   const CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md";
+  const LIST_URL = CONTRIBUTING + "#applying-as-a-new-wallet-provider";
+  const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
+  const LOGO = "assets/Canton-Foundation-Logo-Dark.svg";   // CF wordmark, same file as the CF site
 
   // The four features shown on every directory card, with short labels.
   const KEY_FEATURES = [
@@ -28,8 +31,6 @@
     check: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5l4.5 1.8v3.4c0 2.8-2 4.8-4.5 5.8-2.5-1-4.5-3-4.5-5.8V3.3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     cross: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    sun: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    moon: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     github: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   };
@@ -64,16 +65,21 @@
   // The square tile beside a wallet's name: its logo if it has one (from
   // assets/logos/logos.json, copied into data.json by build_data.py),
   // otherwise its initials. "fill" logos are complete app icons that cover
-  // the whole tile; "on_light" is a second file for the light theme, for
-  // marks too pale to see there. Hidden from screen readers because the
+  // the whole tile. (logos.json may also name an "on_light" file; the site
+  // is dark only, so it isn't used.) Hidden from screen readers because the
   // name is always printed right next to it.
   function tile(w) {
     const logo = w.logo || {};
-    const src = logoUrl(logo.src), onLight = logoUrl(logo.on_light);
+    const src = logoUrl(logo.src);
     if (!src) return `<span class="mono-tile" aria-hidden="true">${esc(initials(w.name))}</span>`;
-    let imgs = `<img src="${src}" alt=""${onLight ? ' class="on-dark"' : ""}>`;
-    if (onLight) imgs += `<img src="${onLight}" alt="" class="on-light">`;
-    return `<span class="mono-tile${logo.fill ? " mono-tile--fill" : ""}" aria-hidden="true">${imgs}</span>`;
+    return `<span class="mono-tile${logo.fill ? " mono-tile--fill" : ""}" aria-hidden="true"><img src="${src}" alt=""></span>`;
+  }
+
+  // "2026-12-10 13:13 UTC" -> "10 Dec 2026" (anything else is shown as-is).
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function niceDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || "");
+    return m && MONTHS[+m[2] - 1] ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : String(value || "");
   }
 
   // "https://www.dfns.co/path" -> "dfns.co"
@@ -112,93 +118,132 @@
 
   // ---- Shared chrome: header and footer ---------------------------------
 
+  // The floating capsule nav, as on the Canton Foundation site. Below 980px
+  // the links fold into the burger menu; below 560px the yellow "List your
+  // wallet" button moves into that menu too (the "menu-only" items).
   function renderHeader(active) {
     const link = (href, label, key) =>
-      `<a href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
+      `<li><a class="trig" href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a></li>`;
     document.getElementById("site-header").innerHTML = `
-      <div class="wrap">
+      <nav class="nav" aria-label="Main">
         <a class="brand" href="index.html" aria-label="Canton Foundation Wallet Directory, home">
-          <!-- Official wordmark, same file as the SV Calendar header -->
-          <img class="brand-logo" src="assets/Canton-Foundation-Logo-Dark.svg" alt="Canton Foundation">
+          <img class="brand-logo" src="${LOGO}" alt="Canton Foundation" width="94" height="26">
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-title">Wallet Directory</span>
         </a>
-        <nav class="nav" aria-label="Main">
+        <ul class="nav__menu" id="nav-menu">
           ${link("index.html", "Directory", "directory")}
           ${link("matrix.html", "Feature matrix", "matrix")}
           ${link("index.html#how", "How listing works", "how")}
-          <a href="${REPO}" target="_blank" rel="noopener">${ICON.github}GitHub</a>
-          <button type="button" class="theme-toggle" id="theme-toggle"></button>
-        </nav>
-      </div>`;
+          <li class="menu-only menu-only--net"><a class="trig" href="${REPO}" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true"></span></a></li>
+          <li class="menu-only menu-only--cta"><a class="trig" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a></li>
+        </ul>
+        <div class="nav__right">
+          <a class="nav__net" href="${REPO}" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true"></span></a>
+          <a class="btn btn--yellow btn--sm" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a>
+          <button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span></button>
+        </div>
+      </nav>`;
   }
 
-  // ---- Light / dark theme ----------------------------------------------
-  // The current theme lives on <html data-theme="…">. A tiny script in each
-  // page's <head> sets it before anything is drawn (no flash of the wrong
-  // theme); these functions handle the toggle button afterwards.
+  // Burger menu, the capsule turning solid once the page scrolls, and the
+  // thin progress line along the top of the window.
+  function setupNav() {
+    const wrap = document.getElementById("site-header");
+    const nav = wrap.querySelector(".nav");
+    const burger = nav.querySelector(".burger");
+    const setOpen = (on) => {
+      nav.classList.toggle("is-open", on);
+      burger.setAttribute("aria-expanded", String(on));
+      burger.setAttribute("aria-label", on ? "Close menu" : "Open menu");
+    };
+    burger.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!nav.classList.contains("is-open")); });
+    nav.querySelector(".nav__menu").addEventListener("click", (e) => { if (e.target.closest("a")) setOpen(false); });
+    document.addEventListener("click", (e) => { if (!nav.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) { setOpen(false); burger.focus(); }
+    });
 
-  const THEME_KEY = "wallets-theme";   // localStorage key for the choice
-
-  // "light" or "dark", whichever is active right now.
-  function currentTheme() {
-    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const bar = document.querySelector(".progress");
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+        wrap.classList.toggle("is-solid", y > 24);
+        if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
   }
 
-  // Make the button show the theme you would switch TO.
-  function paintThemeButton() {
-    const btn = document.getElementById("theme-toggle");
-    if (!btn) return;
-    const next = currentTheme() === "light" ? "dark" : "light";
-    btn.innerHTML = next === "light" ? `${ICON.sun}Light` : `${ICON.moon}Dark`;
-    btn.setAttribute("aria-label", `Switch to ${next} theme`);
+  // Soft spotlight on wallet cards that follows the pointer (CSS reads
+  // --mx / --my). Skipped when the visitor prefers reduced motion.
+  function setupSpotlight() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.addEventListener("pointermove", (e) => {
+      const c = e.target.closest && e.target.closest(".card");
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
   }
 
-  // Flip the theme, remember it, update the button.
-  function toggleTheme() {
-    const next = currentTheme() === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* private mode: still works for this visit */ }
-    paintThemeButton();
-  }
-
-  // Store the sticky site header's height in --header-h, so the matrix's
-  // sticky column headers sit just below it instead of hiding behind it.
-  function trackHeaderHeight() {
-    const header = document.getElementById("site-header");
-    const set = () => document.documentElement.style.setProperty("--header-h", header.offsetHeight + "px");
-    set();
-    window.addEventListener("resize", set);
-  }
-
-  function setupThemeToggle() {
-    paintThemeButton();
-    document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
-  }
-
+  // Footer in the CF site's layout: brand column, three link columns, and a
+  // bottom line saying which commit of canton-foundation/wallets this is.
   function renderFooter(data) {
+    const ext = (href, label) => `<li><a href="${href}" target="_blank" rel="noopener">${label}</a></li>`;
     const commit = data && data.source_commit
       ? ` at <a href="${REPO}/commit/${esc(data.source_commit)}" target="_blank" rel="noopener"><code>${esc(data.source_commit)}</code></a>` : "";
-    const when = data ? ` · updated ${esc(data.generated_at)}` : "";
+    const when = data && data.generated_at ? ` · updated ${esc(data.generated_at)}` : "";
     document.getElementById("site-footer").innerHTML = `
       <div class="wrap">
-        <span>Generated from <a href="${REPO}" target="_blank" rel="noopener">canton-foundation/wallets</a>${commit}${when}</span>
-        <nav aria-label="Footer">
-          <a href="${REPO}" target="_blank" rel="noopener">Source</a>
-          <a href="${CONTRIBUTING}" target="_blank" rel="noopener">Contributing</a>
-          <a href="https://canton.foundation" target="_blank" rel="noopener">canton.foundation</a>
-        </nav>
+        <div class="foot__grid">
+          <div class="foot__brand">
+            <img src="${LOGO}" alt="Canton Foundation" width="101" height="28" loading="lazy">
+            <p>Canton Network wallet providers, the features they support, and the public evidence behind each claim.</p>
+            <div class="socials">
+              <a href="https://www.linkedin.com/company/106042105/" target="_blank" rel="noopener">LinkedIn</a>
+              <a href="https://x.com/CantonFdn" target="_blank" rel="noopener">X</a>
+              <a href="https://github.com/canton-foundation" target="_blank" rel="noopener">GitHub</a>
+            </div>
+          </div>
+          <div><h4>Wallet Directory</h4><ul>
+            <li><a href="index.html">Directory</a></li>
+            <li><a href="matrix.html">Feature matrix</a></li>
+            <li><a href="index.html#how">How listing works</a></li>
+          </ul></div>
+          <div><h4>Contribute</h4><ul>
+            ${ext(LIST_URL, "List your wallet")}
+            ${ext(VERIFY_URL, "Verify a claim")}
+            ${ext(CONTRIBUTING, "Contributing guide")}
+            ${ext(REPO, 'Source <span class="ext" aria-hidden="true"></span>')}
+          </ul></div>
+          <div><h4>Canton</h4><ul>
+            ${ext("https://canton.foundation", "Canton Foundation")}
+            ${ext("https://www.canton.network/", 'Canton Network <span class="ext" aria-hidden="true"></span>')}
+            ${ext("https://directory.canton.foundation/", "Partner directory")}
+            ${ext("https://dev-hub.canton.foundation/", "Developer Hub")}
+          </ul></div>
+        </div>
+        <div class="foot__bottom">
+          <span>© ${new Date().getFullYear()} Canton Foundation</span>
+          <span>Generated from <a href="${REPO}" target="_blank" rel="noopener">canton-foundation/wallets</a>${commit}${when}</span>
+        </div>
       </div>`;
   }
 
-  // ---- "Back to directory" link (matrix + wallet pages) -------------------
-  // Renders a plain link to index.html. If the visitor actually came from the
-  // directory on this site, clicking goes *back* in history instead, so their
-  // filters and scroll position are still there.
-  function backLink() {
-    return `<a class="back-link" href="index.html" id="back-link">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Back to directory</a>`;
+  // ---- Breadcrumb back to the directory (matrix + wallet pages) -----------
+  // The first crumb is a plain link to index.html. If the visitor actually
+  // came from the directory on this site, clicking goes *back* in history
+  // instead, so their filters and scroll position are still there.
+  function crumbs(current) {
+    return `<p class="crumbs fade"><a href="index.html" id="back-link">Wallet Directory</a> / ${esc(current)}</p>`;
   }
 
   function wireBackLink(root) {
@@ -297,20 +342,21 @@
     const totalVerified = wallets.reduce((n, w) => n + w.counts.verified, 0);
 
     root.innerHTML = `
-      <section class="hero"><div class="wrap">
-        <div class="pill-intro"><span class="dot"></span>Wallet Directory Program</div>
-        <h1>Wallets that work on Canton Network, and the evidence behind every claim.</h1>
-        <p>Each listing is a provider's self-attestation against the feature registry, linked to public proof and open to independent verification by anyone in the ecosystem.</p>
-        <div class="hero-actions">
-          <a class="btn btn--primary" href="matrix.html">Compare all features</a>
-          <a class="btn btn--accent" href="${CONTRIBUTING}#applying-as-a-new-wallet-provider" target="_blank" rel="noopener">+ List your wallet</a>
+      <section class="phero phero--directory"><div class="wrap">
+        <span class="eyebrow fade">Wallet Directory Program</span>
+        <h1 class="fade d1">Wallets that work on Canton Network, and the evidence behind every claim.</h1>
+        <p class="lede fade d2">Each listing is a provider's self-attestation against the feature registry, linked to public proof and open to independent verification by anyone in the ecosystem.</p>
+        <div class="ctas fade d3">
+          <a class="btn btn--cta" href="matrix.html">Compare all features <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#how">How listing works</a>
         </div>
         <div class="stats">
-          <div class="stat"><b>${wallets.length}</b><span>Wallets listed</span></div>
-          <div class="stat"><b>${boolFeatures.length}</b><span>Features in the registry</span></div>
-          <div class="stat"><b class="is-green">${totalProof}</b><span>Claims linked to public evidence</span></div>
-          <div class="stat"><b class="is-purple">${totalVerified}</b><span>Independent verifications so far</span></div>
+          <div class="stat"><b>${wallets.length}</b><span>Wallets listed</span><small>wallets/*.yaml</small></div>
+          <div class="stat"><b>${boolFeatures.length}</b><span>Features in the registry</span><small>_feature_registry.yaml</small></div>
+          <div class="stat"><b>${totalProof}</b><span>Claims linked to public evidence</span><small>proof links in listings</small></div>
+          <div class="stat"><b>${totalVerified}</b><span>Independent verifications so far</span><small>verified_by entries</small></div>
         </div>
+        <p class="source">From <a href="${REPO}" target="_blank" rel="noopener">canton-foundation/wallets</a>, as of ${esc(niceDate(data.generated_at))}.</p>
       </div></section>
 
       <section class="wrap" aria-label="Filter wallets">
@@ -321,9 +367,9 @@
           </div>
           <div class="toolbar-group" role="group" aria-label="Form factor" id="ff-group">
             <span class="field-label">Form factor</span>
-            ${formFactors.map((f) => `<button type="button" class="chip" data-ff="${esc(f)}">${esc(pretty(f))}</button>`).join("")}
+            ${formFactors.map((f) => `<button type="button" class="toggle" data-ff="${esc(f)}">${esc(pretty(f))}</button>`).join("")}
           </div>
-          <label class="field" style="flex: 1 1 240px">
+          <label class="field field--need">
             <span class="sr-only">Must support</span>
             <select id="need">
               <option value="">Must support: any feature</option>
@@ -334,7 +380,7 @@
             ${ICON.search}<span class="sr-only">Search wallets</span>
             <input id="q" type="search" placeholder="Search by name or asset" autocomplete="off">
           </label>
-          <label class="field" style="flex: 0 1 190px">
+          <label class="field field--sort">
             <span class="sr-only">Sort</span>
             <select id="sort">
               <option value="added">Sort: date added</option>
@@ -348,20 +394,23 @@
         <div class="cards" id="cards"></div>
       </section>
 
-      <section class="band" id="how"><div class="wrap">
-        <h2>How a listing earns trust</h2>
-        <p>Everything lives in the public repository. No claim appears here that isn't in a pull request anyone can review.</p>
+      <section class="sec" id="how"><div class="wrap">
+        <div class="head">
+          <span class="eyebrow">How listing works</span>
+          <h2>How a listing earns trust</h2>
+          <p>Everything lives in the public repository. No claim appears here that isn't in a pull request anyone can review.</p>
+        </div>
         <ol class="steps">
-          <li><span class="step-n" style="color: var(--green)">Step 1</span><h3>The provider self-attests</h3>
+          <li class="step"><h3>The provider self-attests</h3>
             <p>One YAML file per wallet in <code>wallets/</code>, with each claim linked to a proof document that follows the registry's suggested test.</p></li>
-          <li><span class="step-n" style="color: var(--purple-text)">Step 2</span><h3>A third party reproduces it</h3>
+          <li class="step"><h3>A third party reproduces it</h3>
             <p>Anyone can rerun a test on MainNet and add themselves to <code>verified_by</code> with their own evidence.</p></li>
-          <li><span class="step-n" style="color: var(--orange)">Step 3</span><h3>Or shows a claim doesn't hold</h3>
+          <li class="step"><h3>Or shows a claim doesn't hold</h3>
             <p>A contradicting result is recorded beside the claim, so readers see both sides and the evidence for each.</p></li>
         </ol>
-        <div class="hero-actions">
-          <a class="btn btn--primary" href="${CONTRIBUTING}" target="_blank" rel="noopener">Read the contributing guide</a>
-          <a class="btn" href="${CONTRIBUTING}#third-party-verification" target="_blank" rel="noopener">Verify a claim</a>
+        <div class="ctas">
+          <a class="btn btn--cta" href="${CONTRIBUTING}" target="_blank" rel="noopener">Read the contributing guide <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="${VERIFY_URL}" target="_blank" rel="noopener">Verify a claim</a>
         </div>
       </div></section>`;
 
@@ -402,11 +451,11 @@
           ${tile(w)}
           <div><h2><a href="${href}">${esc(w.name)}</a></h2><div class="domain">${esc(domain(w.website))}</div></div>
         </div>
-        <div class="tags">${[...types, ...custody].map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        <div class="tags">${[...types, ...custody].map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
         <div class="form-line">${esc(form)}${deploy ? " · " + esc(deploy) : ""}</div>
         <ul class="keylist">${keys}</ul>
         <div class="card-foot"><span><strong>${w.counts.claimed}</strong> features · ${w.counts.proof} with evidence</span>
-          <a href="${href}">View listing</a></div>
+          <a class="more" href="${href}">View listing <span class="arr" aria-hidden="true">→</span></a></div>
       </article>`;
     }
 
@@ -414,7 +463,7 @@
     function draw() {
       // Reflect state on the toggle buttons.
       root.querySelectorAll("#seg-type button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.type === state.type)));
-      root.querySelectorAll("#ff-group .chip").forEach((b) => b.setAttribute("aria-pressed", String(state.ff.includes(b.dataset.ff))));
+      root.querySelectorAll("#ff-group .toggle").forEach((b) => b.setAttribute("aria-pressed", String(state.ff.includes(b.dataset.ff))));
 
       const q = state.q.trim().toLowerCase();
       let list = wallets.filter((w) =>
@@ -453,7 +502,7 @@
       state.type = b.dataset.type; draw();
     });
     root.querySelector("#ff-group").addEventListener("click", (e) => {
-      const b = e.target.closest(".chip"); if (!b) return;
+      const b = e.target.closest(".toggle"); if (!b) return;
       const f = b.dataset.ff;
       state.ff = state.ff.includes(f) ? state.ff.filter((x) => x !== f) : [...state.ff, f];
       draw();
@@ -511,14 +560,12 @@
     };
 
     root.innerHTML = `
+      <section class="phero"><div class="wrap wrap--wide">
+        ${crumbs("Feature matrix")}
+        <h1 class="fade d1">Feature matrix</h1>
+        <p class="lede fade d2">Every cell is a claim from the wallet's own listing. Select a check mark to open the evidence it links to, or "Not supported" to read the wallet's reason.</p>
+      </div></section>
       <div class="wrap wrap--wide">
-        ${backLink()}
-        <div class="page-head">
-          <div>
-            <h1>Feature matrix</h1>
-            <p>Every cell is a claim from the wallet's own listing. Select a check mark to open the evidence it links to, or "Not supported" to read the wallet's reason.</p>
-          </div>
-        </div>
         <div class="matrix-controls">
           <div class="seg" role="group" aria-label="Features shown" id="seg-view">
             <button type="button" data-view="primary">Primary features</button>
@@ -529,8 +576,8 @@
             <button type="button" data-type="Retail">Retail</button>
             <button type="button" data-type="Enterprise">Enterprise</button>
           </div>
-          <button type="button" class="chip" id="diff">Only show differences</button>
-          <span id="pick-note" class="field-label"></span>
+          <button type="button" class="toggle" id="diff">Only show differences</button>
+          <span id="pick-note" class="pick-note"></span>
         </div>
         <div class="legend" aria-label="Legend">
           <span><span class="badge badge--sm badge--proof">${ICON.check}</span>Self-attested, evidence linked</span>
@@ -601,8 +648,8 @@
         html += "</tr>";
       });
 
-      if (!feats.length) html += `<tr><th colspan="${colspan}" scope="row" style="padding: 30px 20px; color: var(--text-2)">These wallets give the same answer on every feature in this view.</th></tr>`;
-      if (!cols.length) html = `<tbody><tr><th scope="row" style="padding: 30px 20px; color: var(--text-2)">No wallets match. Choose "All wallets".</th></tr>`;
+      if (!feats.length) html += `<tr><th colspan="${colspan}" scope="row" class="empty-row">These wallets give the same answer on every feature in this view.</th></tr>`;
+      if (!cols.length) html = `<tbody><tr><th scope="row" class="empty-row">No wallets match. Choose "All wallets".</th></tr>`;
       $table.innerHTML = html + "</tbody>";
 
       fitTable();
@@ -686,8 +733,8 @@
       (c.verified || []).concat(c.disputed || []).forEach((v) => {
         if (v.url) links.push(`<a href="${safeUrl(v.url)}" target="_blank" rel="noopener">${esc(v.by)}'s evidence</a>`);
       });
-      if (isYes(c) && !f.self_attested_only) links.push(`<a href="${CONTRIBUTING}#third-party-verification" target="_blank" rel="noopener" style="color: var(--muted)">Verify this claim</a>`);
-      if (f.self_attested_only && isYes(c)) links.push('<span style="color: var(--muted)">General capability, self-attested only</span>');
+      if (isYes(c) && !f.self_attested_only) links.push(`<a class="is-quiet" href="${VERIFY_URL}" target="_blank" rel="noopener">Verify this claim</a>`);
+      if (f.self_attested_only && isYes(c)) links.push('<span class="is-quiet">General capability, self-attested only</span>');
 
       // id="f-<feature>" lets the matrix link straight to this row.
       return `<div class="feature-row" id="f-${esc(f.id)}">
@@ -704,33 +751,35 @@
     const others = data.wallets.filter((x) => x.slug !== w.slug);
 
     root.innerHTML = `
-      <div class="wrap">
-        ${backLink()}
-        <div class="profile-head">
+      <section class="phero"><div class="wrap">
+        ${crumbs(w.name)}
+        <div class="profile-head fade d1">
           <div class="profile-id">
             ${tile(w)}
             <div><h1>${esc(w.name)}</h1>
               <div class="profile-meta">
                 ${w.website ? `<a href="${safeUrl(w.website)}" target="_blank" rel="noopener">${esc(domain(w.website))}</a>` : ""}
-                ${w.added ? `<span>Listed ${esc(w.added)}</span>` : ""}
+                ${w.added ? `<span>Listed ${esc(niceDate(w.added))}</span>` : ""}
               </div></div>
           </div>
-          <div class="hero-actions" style="margin: 0">
-            ${w.website ? `<a class="btn btn--primary" href="${safeUrl(w.website)}" target="_blank" rel="noopener">Visit wallet</a>` : ""}
-            <a class="btn" href="${safeUrl(w.source_url)}" target="_blank" rel="noopener">${ICON.github}View listing source</a>
+          <div class="ctas">
+            ${w.website ? `<a class="btn btn--cta" href="${safeUrl(w.website)}" target="_blank" rel="noopener">Visit wallet <span class="arr" aria-hidden="true">↗</span></a>` : ""}
+            <a class="btn btn--ghost" href="${safeUrl(w.source_url)}" target="_blank" rel="noopener">${ICON.github}View listing source</a>
           </div>
         </div>
-        <div class="tags profile-tags">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
-        <div class="profile-stats">
-          <div><b style="color: var(--green)">${w.counts.claimed}</b><span>Features attested</span></div>
-          <div><b>${w.counts.proof}</b><span>Linked to evidence</span></div>
-          <div><b style="color: var(--purple-text)">${w.counts.verified}</b><span>Third-party verified</span></div>
-          <div><b style="color: var(--chip-text)">${w.counts.unsupported}</b><span>Declared not supported</span></div>
+        <div class="tags profile-tags fade d2">${tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+        <div class="stats stats--sm profile-stats fade d3">
+          <div class="stat"><b>${w.counts.claimed}</b><span>Features attested</span></div>
+          <div class="stat"><b>${w.counts.proof}</b><span>Linked to evidence</span></div>
+          <div class="stat"><b>${w.counts.verified}</b><span>Third-party verified</span></div>
+          <div class="stat"><b>${w.counts.unsupported}</b><span>Declared not supported</span></div>
         </div>
+      </div></section>
 
+      <div class="wrap">
         <div class="profile-body">
           <div class="profile-main">
-            ${groups.map((g) => `<section><h2 class="group-title">${esc(g.title)}</h2>
+            ${groups.map((g) => `<section><h2 class="eyebrow group-title">${esc(g.title)}</h2>
               <div class="feature-list">${g.rows.map(row).join("")}</div></section>`).join("")}
           </div>
           <aside class="profile-side">
@@ -742,16 +791,16 @@
               <h2>Tested this wallet yourself?</h2>
               <p>Rerun any suggested test on MainNet and open a pull request adding your evidence. Confirming or contradicting a claim both help.</p>
               <div class="stack">
-                <a class="btn btn--primary" href="${CONTRIBUTING}#third-party-verification" target="_blank" rel="noopener">Submit a verification</a>
-                <a class="btn" href="${REPO}/issues/new?title=${encodeURIComponent("Discrepancy: " + w.name)}" target="_blank" rel="noopener">Report a discrepancy</a>
+                <a class="btn btn--cta" href="${VERIFY_URL}" target="_blank" rel="noopener">Submit a verification <span class="arr" aria-hidden="true">→</span></a>
+                <a class="btn btn--ghost" href="${REPO}/issues/new?title=${encodeURIComponent("Discrepancy: " + w.name)}" target="_blank" rel="noopener">Report a discrepancy</a>
               </div>
             </div>
             <form class="panel compare-form" action="matrix.html" method="get">
-              <label for="compare" style="font-size: 15px; font-weight: 600">Compare ${esc(w.name)} with</label>
+              <label for="compare">Compare ${esc(w.name)} with</label>
               <div class="field"><select id="compare">${others.map((o) => `<option value="${esc(o.slug)}">${esc(o.name)}</option>`).join("")}</select></div>
               <input type="hidden" name="view" value="all">
               <input type="hidden" name="w" id="compare-w">
-              <button type="submit" class="btn">Open side-by-side</button>
+              <button type="submit" class="btn btn--ghost">Open side-by-side <span class="arr" aria-hidden="true">→</span></button>
             </form>
           </aside>
         </div>
@@ -784,8 +833,8 @@
     const page = document.body.dataset.page;
     const root = document.getElementById("main");
     renderHeader(page);
-    setupThemeToggle();
-    trackHeaderHeight();
+    setupNav();
+    setupSpotlight();
     try {
       const data = await loadData();
       renderFooter(data);
