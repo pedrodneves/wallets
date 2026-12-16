@@ -20,7 +20,7 @@
   // logo's own colour: the Light logo (white lines between the diamonds of
   // the C) is for dark backgrounds, the Dark logo (black lines) for light
   // ones. ?v= is the HTML's version number, so a new logo is never stale.
-  const LOGO = { dark: "assets/Canton-Foundation-Logo-Light.svg?v=15", light: "assets/Canton-Foundation-Logo-Dark.svg?v=15" };
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Light.svg?v=16", light: "assets/Canton-Foundation-Logo-Dark.svg?v=16" };
   // Browser UI colour (<meta name="theme-color">) for each theme.
   const THEME_COLOR = { dark: "#030206", light: "#F5F4EF" };
 
@@ -40,7 +40,6 @@
     sun: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     moon: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    github: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   };
 
   // ---- Small helpers -----------------------------------------------------
@@ -92,6 +91,12 @@
     return m && MONTHS[+m[2] - 1] ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : String(value || "");
   }
 
+  // "2026-12-10 13:13 UTC" -> "10 Dec 2026, 13:13 UTC" (the footer's timestamp).
+  function niceDateTime(value) {
+    const m = /^\d{4}-\d{2}-\d{2}[ T](\d{2}:\d{2})\s*(.*)$/.exec(value || "");
+    return m ? `${niceDate(value)}, ${m[1]}${m[2] ? " " + m[2] : ""}` : niceDate(value);
+  }
+
   // "https://www.dfns.co/path" -> "dfns.co"
   function domain(url) {
     try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url || ""; }
@@ -131,9 +136,13 @@
   // The floating capsule nav, as on the Canton Foundation site. Below 980px
   // the links fold into the burger menu; below 560px the yellow "List your
   // wallet" button moves into that menu too (the "menu-only" items).
-  function renderHeader(active) {
+  // The current page's link is marked; a wallet page sits under the
+  // directory, so there the Directory link is marked as the current section.
+  function renderHeader(page) {
+    const current = (key) => page === key ? ' aria-current="page"'
+      : page === "wallet" && key === "directory" ? ' aria-current="true"' : "";
     const link = (href, label, key) =>
-      `<li><a class="trig" href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a></li>`;
+      `<li><a class="trig" href="${href}"${current(key)}>${label}</a></li>`;
     document.getElementById("site-header").innerHTML = `
       <nav class="nav" aria-label="Main">
         <a class="brand" href="index.html" aria-label="Canton Foundation Wallet Directory, home">
@@ -144,7 +153,7 @@
         <ul class="nav__menu" id="nav-menu">
           ${link("index.html", "Directory", "directory")}
           ${link("matrix.html", "Feature matrix", "matrix")}
-          ${link("index.html#how", "How listing works", "how")}
+          ${link(howHref(page), "How listing works", "how")}
           <li class="menu-only menu-only--net"><a class="trig" href="${REPO}" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true"></span></a></li>
           <li class="menu-only menu-only--cta"><a class="trig" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a></li>
         </ul>
@@ -155,6 +164,12 @@
           <button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span></button>
         </div>
       </nav>`;
+  }
+
+  // "How listing works" is a section of the directory: on the directory
+  // itself the link just scrolls there, so the visitor's filters stay.
+  function howHref(page) {
+    return page === "directory" ? "#how" : "index.html#how";
   }
 
   // Burger menu, the capsule turning solid once the page scrolls, and the
@@ -193,9 +208,9 @@
   }
 
   // ---- Light / dark theme ----------------------------------------------
-  // The current theme lives on <html data-theme="…">. A tiny script in each
-  // page's <head> sets it before anything is drawn (no flash of the wrong
-  // theme); these functions handle the nav's sun/moon button afterwards.
+  // The current theme lives on <html data-theme="…">. assets/theme.js, loaded
+  // in each page's <head>, sets it before anything is drawn (no flash of the
+  // wrong theme); these functions handle the nav's sun/moon button afterwards.
   // Dark is the default, as on the Canton Foundation site.
 
   const THEME_KEY = "wallets-theme";   // localStorage key for the choice
@@ -245,13 +260,39 @@
     }, { passive: true });
   }
 
+  // Blocks below the hero rise in once as they scroll into view, a few at a
+  // time (the CF site's .rv). Called after a page is drawn, as everything is
+  // drawn from data.json. A block is shown as soon as its top edge is 40px
+  // into the window, so even a very tall one never sits there invisible.
+  // Visitors who prefer reduced motion just see everything.
+  function setupReveals(root) {
+    const els = [...root.querySelectorAll(".rv")];
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      els.forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const el = e.target;
+        const sibs = [...el.parentElement.children].filter((c) => c.classList.contains("rv"));
+        el.style.transitionDelay = Math.min(sibs.indexOf(el), 5) * 70 + "ms";
+        el.classList.add("is-in");
+        io.unobserve(el);
+      });
+    }, { threshold: 0, rootMargin: "0px 0px -40px 0px" });
+    els.forEach((el) => io.observe(el));
+  }
+
   // Footer in the CF site's layout: brand column, three link columns, and a
   // bottom line saying which commit of canton-foundation/wallets this is.
   function renderFooter(data) {
+    // The ↗ marker is glued to its label (no space), as on the CF site, so
+    // it never wraps onto a line of its own in a narrow column.
     const ext = (href, label) => `<li><a href="${href}" target="_blank" rel="noopener">${label}</a></li>`;
     const commit = data && data.source_commit
       ? ` at <a href="${REPO}/commit/${esc(data.source_commit)}" target="_blank" rel="noopener"><code>${esc(data.source_commit)}</code></a>` : "";
-    const when = data && data.generated_at ? ` · updated ${esc(data.generated_at)}` : "";
+    const when = data && data.generated_at ? ` · updated ${esc(niceDateTime(data.generated_at))}` : "";
     document.getElementById("site-footer").innerHTML = `
       <div class="wrap">
         <div class="foot__grid">
@@ -267,17 +308,17 @@
           <div><h4>Wallet Directory</h4><ul>
             <li><a href="index.html">Directory</a></li>
             <li><a href="matrix.html">Feature matrix</a></li>
-            <li><a href="index.html#how">How listing works</a></li>
+            <li><a href="${howHref(document.body.dataset.page)}">How listing works</a></li>
           </ul></div>
           <div><h4>Contribute</h4><ul>
-            ${ext(LIST_URL, "List your wallet")}
-            ${ext(VERIFY_URL, "Verify a claim")}
-            ${ext(CONTRIBUTING, "Contributing guide")}
-            ${ext(REPO, 'Source <span class="ext" aria-hidden="true"></span>')}
+            ${ext(LIST_URL, 'List your wallet<span class="ext" aria-hidden="true"></span>')}
+            ${ext(VERIFY_URL, 'Verify a claim<span class="ext" aria-hidden="true"></span>')}
+            ${ext(CONTRIBUTING, 'Contributing guide<span class="ext" aria-hidden="true"></span>')}
+            ${ext(REPO, 'Source<span class="ext" aria-hidden="true"></span>')}
           </ul></div>
           <div><h4>Canton</h4><ul>
             ${ext("https://canton.foundation", "Canton Foundation")}
-            ${ext("https://www.canton.network/", 'Canton Network <span class="ext" aria-hidden="true"></span>')}
+            ${ext("https://www.canton.network/", 'Canton Network<span class="ext" aria-hidden="true"></span>')}
             ${ext("https://directory.canton.foundation/", "Partner directory")}
             ${ext("https://dev-hub.canton.foundation/", "Developer Hub")}
           </ul></div>
@@ -320,8 +361,11 @@
     tip.hidden = true;
     document.body.appendChild(tip);
 
+    let current = null;   // the link whose reason is showing
+
     // Show the tooltip under (or above, if there's no room) the link.
     function show(el) {
+      current = el;
       tip.innerHTML = `<strong>${esc(el.dataset.wallet)} · not supported</strong>${esc(el.dataset.reason)}<span>Click to open on the wallet's page</span>`;
       tip.hidden = false;
       const r = el.getBoundingClientRect();
@@ -334,7 +378,7 @@
       tip.style.top = top + "px";
       el.setAttribute("aria-describedby", "reason-tip");
     }
-    function hide() { tip.hidden = true; }
+    function hide() { tip.hidden = true; current = null; }
 
     // Event delegation: works for cells redrawn by later filter changes.
     root.addEventListener("mouseover", (e) => { const el = e.target.closest("[data-reason]"); if (el) show(el); });
@@ -348,6 +392,9 @@
     root.addEventListener("focusout", hide);
     window.addEventListener("scroll", hide, { passive: true });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+    // The table fades in as the page opens: a tooltip opened meanwhile
+    // moves to where its link has come to rest.
+    root.addEventListener("animationend", () => { if (current && !tip.hidden) show(current); });
   }
 
   // ---- Data loading -------------------------------------------------------
@@ -378,15 +425,18 @@
     const formFactors = [...new Set(wallets.flatMap((w) => textOf(w, "form_factor")))]
       .sort((a, b) => (FF_ORDER.indexOf(a) + 99) % 99 - (FF_ORDER.indexOf(b) + 99) % 99);
 
-    // Filter state, seeded from the URL (?type=Retail&ff=Mobile&need=cc_support&q=…&sort=name)
-    const p = getParams();
-    const state = {
-      type: p.get("type") || "all",
-      ff: (p.get("ff") || "").split(",").filter(Boolean),
-      need: p.get("need") || "",
-      q: p.get("q") || "",
-      sort: p.get("sort") || "added",
+    // Filter state, kept in the URL (?type=Retail&ff=Mobile&need=cc_support&q=…&sort=name)
+    const stateFromUrl = () => {
+      const p = getParams();
+      return {
+        type: p.get("type") || "all",
+        ff: (p.get("ff") || "").split(",").filter(Boolean),
+        need: p.get("need") || "",
+        q: p.get("q") || "",
+        sort: p.get("sort") || "added",
+      };
     };
+    const state = stateFromUrl();
 
     // Headline numbers, all computed from the data.
     const totalProof = wallets.reduce((n, w) => n + w.counts.proof, 0);
@@ -401,16 +451,16 @@
           <a class="btn btn--cta" href="matrix.html">Compare all features <span class="arr" aria-hidden="true">→</span></a>
           <a class="btn btn--ghost" href="#how">How listing works</a>
         </div>
-        <div class="stats">
-          <div class="stat"><b>${wallets.length}</b><span>Wallets listed</span><small>wallets/*.yaml</small></div>
-          <div class="stat"><b>${boolFeatures.length}</b><span>Features in the registry</span><small>_feature_registry.yaml</small></div>
-          <div class="stat"><b>${totalProof}</b><span>Claims linked to public evidence</span><small>proof links in listings</small></div>
-          <div class="stat"><b>${totalVerified}</b><span>Independent verifications so far</span><small>verified_by entries</small></div>
+        <div class="stats fade d3">
+          <div class="stat"><b>${wallets.length}</b><span>Wallets listed</span><small>Directory · wallets/*.yaml</small></div>
+          <div class="stat"><b>${boolFeatures.length}</b><span>Yes/no features in the registry</span><small>Directory · _feature_registry.yaml</small></div>
+          <div class="stat"><b>${totalProof}</b><span>Claims linked to public evidence</span><small>Directory · proof links in listings</small></div>
+          <div class="stat"><b>${totalVerified}</b><span>Claims independently verified</span><small>Directory · verified_by entries</small></div>
         </div>
-        <p class="source">From <a href="${REPO}" target="_blank" rel="noopener">canton-foundation/wallets</a>, as of ${esc(niceDate(data.generated_at))}.</p>
+        <p class="source fade d3">From <a href="${REPO}" target="_blank" rel="noopener">canton-foundation/wallets</a>, as of ${esc(niceDate(data.generated_at))}.</p>
       </div></section>
 
-      <section class="wrap" aria-label="Filter wallets">
+      <section class="wrap fade d3" aria-label="Filter wallets">
         <div class="toolbar">
           <div class="seg" role="group" aria-label="Wallet type" id="seg-type">
             ${[["all", "All wallets"], ["Retail", "Retail"], ["Enterprise", "Enterprise"]]
@@ -446,20 +496,20 @@
       </section>
 
       <section class="sec" id="how"><div class="wrap">
-        <div class="head">
+        <div class="head rv">
           <span class="eyebrow">How listing works</span>
           <h2>How a listing earns trust</h2>
           <p>Everything lives in the public repository. No claim appears here that isn't in a pull request anyone can review.</p>
         </div>
         <ol class="steps">
-          <li class="step"><h3>The provider self-attests</h3>
+          <li class="step rv"><h3>The provider self-attests</h3>
             <p>One YAML file per wallet in <code>wallets/</code>, with each claim linked to a proof document that follows the registry's suggested test.</p></li>
-          <li class="step"><h3>A third party reproduces it</h3>
+          <li class="step rv"><h3>A third party reproduces it</h3>
             <p>Anyone can rerun a test on MainNet and add themselves to <code>verified_by</code> with their own evidence.</p></li>
-          <li class="step"><h3>Or shows a claim doesn't hold</h3>
+          <li class="step rv"><h3>Or shows a claim doesn't hold</h3>
             <p>A contradicting result is recorded beside the claim, so readers see both sides and the evidence for each.</p></li>
         </ol>
-        <div class="ctas">
+        <div class="ctas rv">
           <a class="btn btn--cta" href="${CONTRIBUTING}" target="_blank" rel="noopener">Read the contributing guide <span class="arr" aria-hidden="true">→</span></a>
           <a class="btn btn--ghost" href="${VERIFY_URL}" target="_blank" rel="noopener">Verify a claim</a>
         </div>
@@ -472,10 +522,9 @@
     const $q = root.querySelector("#q");
     const $sort = root.querySelector("#sort");
 
-    // Put the URL state into the controls.
-    $need.value = state.need;
-    $q.value = state.q;
-    $sort.value = state.sort;
+    // Put the state into the controls (draw() sets the buttons).
+    const showState = () => { $need.value = state.need; $q.value = state.q; $sort.value = state.sort; };
+    showState();
 
     // Text a search can match: name, domain, and the assets list.
     const haystack = (w) => [w.name, domain(w.website), ...textOf(w, "assets_supported")].join(" ").toLowerCase();
@@ -543,7 +592,7 @@
 
     function reset() {
       Object.assign(state, { type: "all", ff: [], need: "", q: "", sort: "added" });
-      $need.value = ""; $q.value = ""; $sort.value = "added";
+      showState();
       draw();
     }
 
@@ -564,7 +613,19 @@
     root.querySelector("#reset").addEventListener("click", reset);
     $cards.addEventListener("click", (e) => { if (e.target.closest("[data-reset]")) reset(); });
 
+    // Back or Forward within this page (a "How listing works" jump adds a
+    // history entry): show the filters of the entry returned to, so the
+    // page always matches its address.
+    window.addEventListener("popstate", () => {
+      const next = stateFromUrl();
+      if (JSON.stringify(next) === JSON.stringify(state)) return;
+      Object.assign(state, next);
+      showState();
+      draw();
+    });
+
     draw();
+    setupReveals(root);
 
     // If the page was opened at #how, jump there now that it exists.
     if (location.hash === "#how") document.getElementById("how").scrollIntoView();
@@ -602,13 +663,17 @@
   }
 
   function matrixPage(data, root) {
-    const p = getParams();
-    const state = {
-      view: p.get("view") === "all" ? "all" : "primary",       // primary | all
-      diff: p.get("diff") === "1",                             // only rows that differ
-      type: p.get("type") || "all",                            // Retail | Enterprise | all
-      pick: (p.get("w") || "").split(",").filter(Boolean),     // specific wallets (from Compare)
+    // View state, kept in the URL (?view=all&diff=1&type=Retail&w=dfns,send)
+    const stateFromUrl = () => {
+      const p = getParams();
+      return {
+        view: p.get("view") === "all" ? "all" : "primary",       // primary | all
+        diff: p.get("diff") === "1",                             // only rows that differ
+        type: p.get("type") || "all",                            // Retail | Enterprise | all
+        pick: (p.get("w") || "").split(",").filter(Boolean),     // specific wallets (from Compare)
+      };
     };
+    const state = stateFromUrl();
 
     root.innerHTML = `
       <section class="phero"><div class="wrap wrap--wide">
@@ -616,7 +681,7 @@
         <h1 class="fade d1">Feature matrix</h1>
         <p class="lede fade d2">Every cell is a claim from the wallet's own listing. Select a check mark to open the evidence it links to, or "Not supported" to read the wallet's reason.</p>
       </div></section>
-      <div class="wrap wrap--wide">
+      <div class="wrap wrap--wide fade d3">
         <div class="matrix-controls">
           <div class="seg" role="group" aria-label="Features shown" id="seg-view">
             <button type="button" data-view="primary">Primary features</button>
@@ -727,6 +792,16 @@
     root.querySelector("#diff").addEventListener("click", () => { state.diff = !state.diff; draw(); });
     root.querySelector("#pick-note").addEventListener("click", (e) => { if (e.target.id === "show-all") { state.pick = []; draw(); } });
 
+    // Back or Forward within this page (the skip link adds a history
+    // entry): show the view of the entry returned to, so the page always
+    // matches its address. draw() sets every control from the state.
+    window.addEventListener("popstate", () => {
+      const next = stateFromUrl();
+      if (JSON.stringify(next) === JSON.stringify(state)) return;
+      Object.assign(state, next);
+      draw();
+    });
+
     wireBackLink(root);
     setupReasonTooltip(root);
     draw();
@@ -740,10 +815,19 @@
     const slug = getParams().get("id");
     const w = data.wallets.find((x) => x.slug === slug);
 
-    // Unknown or missing id: point back to the directory.
+    // Unknown or missing id: a page hero pointing back to the directory,
+    // like the CF site's 404 page.
     if (!w) {
-      root.innerHTML = `<div class="wrap state-msg"><h1>Wallet not found</h1>
-        <p>No listing matches "${esc(slug || "")}". <a href="index.html">Browse the directory</a> to find it.</p></div>`;
+      document.title = "Wallet not found — Canton Wallet Directory";
+      const what = slug ? `No listing matches "${esc(slug)}".` : "The link doesn't name a wallet.";
+      root.innerHTML = `
+        <section class="phero"><div class="wrap">
+          ${crumbs("Not found")}
+          <h1 class="fade d1">Wallet not found</h1>
+          <p class="lede fade d2">${what} Check the link, or find the wallet in the directory.</p>
+          <div class="ctas fade d3"><a class="btn btn--cta" href="index.html">Browse the directory <span class="arr" aria-hidden="true">→</span></a></div>
+        </div></section>`;
+      wireBackLink(root);
       return;
     }
     document.title = `${w.name} — Canton Wallet Directory`;
@@ -800,6 +884,14 @@
     }
 
     const others = data.wallets.filter((x) => x.slug !== w.slug);
+    // The listing's file in canton-foundation/wallets (e.g. "dfns.yaml"):
+    // the source of every number on this page.
+    const file = String(w.source_url || "").split("/").pop() || w.slug + ".yaml";
+    // In the stat cards the name goes to the line below "This listing ·"
+    // whole, if it fits on one line of the narrowest card (190px wide: about
+    // 21 characters of the 11px mono). A longer name wraps like ordinary
+    // text, which takes fewer lines.
+    const fileCaption = file.length <= 21 ? `<span class="file">${esc(file)}</span>` : esc(file);
 
     root.innerHTML = `
       <section class="phero"><div class="wrap">
@@ -814,31 +906,32 @@
               </div></div>
           </div>
           <div class="ctas">
-            ${w.website ? `<a class="btn btn--cta" href="${safeUrl(w.website)}" target="_blank" rel="noopener">Visit wallet <span class="arr" aria-hidden="true">↗</span></a>` : ""}
-            <a class="btn btn--ghost" href="${safeUrl(w.source_url)}" target="_blank" rel="noopener">${ICON.github}View listing source</a>
+            ${w.website ? `<a class="btn btn--cta" href="${safeUrl(w.website)}" target="_blank" rel="noopener">Visit wallet <span class="arr" aria-hidden="true">→</span></a>` : ""}
+            <a class="btn btn--ghost" href="${safeUrl(w.source_url)}" target="_blank" rel="noopener">View listing source</a>
           </div>
         </div>
         <div class="tags profile-tags fade d2">${tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
         <div class="stats stats--sm profile-stats fade d3">
-          <div class="stat"><b>${w.counts.claimed}</b><span>Features attested</span></div>
-          <div class="stat"><b>${w.counts.proof}</b><span>Linked to evidence</span></div>
-          <div class="stat"><b>${w.counts.verified}</b><span>Third-party verified</span></div>
-          <div class="stat"><b>${w.counts.unsupported}</b><span>Declared not supported</span></div>
+          <div class="stat"><b>${w.counts.claimed}</b><span>Features attested</span><small>This listing · ${fileCaption}</small></div>
+          <div class="stat"><b>${w.counts.proof}</b><span>Linked to evidence</span><small>This listing · ${fileCaption}</small></div>
+          <div class="stat"><b>${w.counts.verified}</b><span>Third-party verified</span><small>This listing · ${fileCaption}</small></div>
+          <div class="stat"><b>${w.counts.unsupported}</b><span>Declared not supported</span><small>This listing · ${fileCaption}</small></div>
         </div>
+        <p class="source fade d3">From <a href="${safeUrl(w.source_url)}" target="_blank" rel="noopener">${esc(file)}</a> in canton-foundation/wallets, as of ${esc(niceDate(data.generated_at))}.</p>
       </div></section>
 
       <div class="wrap">
         <div class="profile-body">
           <div class="profile-main">
-            ${groups.map((g) => `<section><h2 class="eyebrow group-title">${esc(g.title)}</h2>
+            ${groups.map((g) => `<section class="rv"><h2 class="group-title">${esc(g.title)}</h2>
               <div class="feature-list">${g.rows.map(row).join("")}</div></section>`).join("")}
           </div>
           <aside class="profile-side">
-            ${facts.length ? `<div class="panel"><h2>At a glance</h2><dl>
+            ${facts.length ? `<div class="panel rv"><h2>At a glance</h2><dl>
               ${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v.join(", "))}</dd></div>`).join("")}
               ${w.contact ? `<div><dt>Contact</dt><dd>${/@/.test(w.contact) && !/\s/.test(w.contact) ? `<a href="mailto:${esc(w.contact)}">${esc(w.contact)}</a>` : esc(w.contact)}</dd></div>` : ""}
             </dl></div>` : ""}
-            <div class="panel panel--accent">
+            <div class="panel panel--accent rv">
               <h2>Tested this wallet yourself?</h2>
               <p>Rerun any suggested test on MainNet and open a pull request adding your evidence. Confirming or contradicting a claim both help.</p>
               <div class="stack">
@@ -846,7 +939,7 @@
                 <a class="btn btn--ghost" href="${REPO}/issues/new?title=${encodeURIComponent("Discrepancy: " + w.name)}" target="_blank" rel="noopener">Report a discrepancy</a>
               </div>
             </div>
-            <form class="panel compare-form" action="matrix.html" method="get">
+            <form class="panel compare-form rv" action="matrix.html" method="get">
               <label for="compare">Compare ${esc(w.name)} with</label>
               <div class="field"><select id="compare">${others.map((o) => `<option value="${esc(o.slug)}">${esc(o.name)}</option>`).join("")}</select></div>
               <input type="hidden" name="view" value="all">
@@ -858,13 +951,19 @@
       </div>`;
 
     wireBackLink(root);
+    setupReveals(root);
 
     // Arrived from a "Not supported" link (wallet.html?id=x#f-feature)? The
     // rows are drawn after the page loads, so the browser can't jump there by
-    // itself: scroll to the row and highlight it.
+    // itself: scroll to the row and highlight it. Its section is shown at
+    // once, without the rise-in, so the jump lands exactly on the row.
     if (location.hash.startsWith("#f-")) {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      let id = "";
+      try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* garbled link: no jump */ }
+      const target = id && document.getElementById(id);
       if (target) {
+        const block = target.closest(".rv");
+        if (block) { block.style.transition = "none"; block.classList.add("is-in"); }
         target.classList.add("is-target");
         target.scrollIntoView({ block: "center" });
       }

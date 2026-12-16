@@ -2,8 +2,8 @@
    wallets.canton.foundation — shared styles
    Canton Foundation theme (same tokens and components as the CF site):
    Canton Black with a soft yellow wash, white primary buttons, lilac for
-   links/labels/status, yellow kept for the one nav button and the small
-   diamond markers. IBM Plex Sans + Plex Mono, self-hosted.
+   labels, statuses and links in running text, yellow kept for the one nav
+   button and the small diamond markers. IBM Plex Sans + Plex Mono, self-hosted.
    Dark is the default, as on the CF site; the nav's sun/moon button
    switches to the light palette at the end of the tokens below.
    ========================================================================== */
@@ -37,10 +37,11 @@
   --line-2: rgba(255, 255, 252, 0.18);
   --muted: rgba(255, 255, 252, 0.74);   /* body copy */
   --dim: rgba(255, 255, 252, 0.58);     /* captions, ids, mono labels */
-  --faint: rgba(255, 255, 252, 0.40);   /* "no claim" dash only */
+  --faint: rgba(255, 255, 252, 0.40);   /* dotted underline of "Not supported" */
   --accent: var(--c-lilac);             /* links, labels, status */
   --cta-bg: var(--c-white);             /* primary buttons are white */
   --cta-fg: var(--c-black);
+  --cta-hover: color-mix(in srgb, var(--cta-bg) 94%, var(--cta-fg));  /* as on the CF site */
   --mark: var(--c-yellow);              /* small diamond markers */
   --chip-bg: rgba(213, 165, 227, 0.14);
   --chip-fg: var(--c-lilac);
@@ -64,14 +65,16 @@
   --yes: var(--c-lilac);                        /* self-attested */
   --yes-tint: rgba(213, 165, 227, 0.14);
   --verified-tint: rgba(135, 92, 255, 0.34);    /* third-party verified */
-  --verified-mark: var(--c-yellow);             /* its shield icon on the tint */
+  /* Verified shields are white, not yellow: like the CF site, yellow is kept
+     for the nav button and the diamond markers, never for a status. */
+  --verified-mark: var(--c-white);              /* its shield icon on the tint */
   --verified-fg: var(--fg);                     /* text on the tint */
-  --verified-icon: var(--c-yellow);             /* shield beside plain text (cards) */
+  --verified-icon: var(--fg);                   /* shield beside plain text (cards) */
   --bad: #fda29b;                               /* disputed */
   --bad-tint: rgba(253, 162, 155, 0.14);
 
   --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --wrap: 1240px;
   --gutter: 32px;
@@ -109,6 +112,7 @@
   --accent: #6A3FE0;
   --cta-bg: var(--c-black);             /* primary buttons turn black */
   --cta-fg: var(--c-white);
+  --cta-hover: color-mix(in srgb, var(--cta-bg) 88%, var(--cta-fg));  /* a black button needs a bigger lift */
   --mark: var(--c-purple);              /* yellow diamonds vanish on white */
   --chip-bg: rgba(106, 63, 224, 0.09);
   --chip-fg: #6A3FE0;
@@ -156,11 +160,16 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 10px 16px; border-radius: var(--r-pill); background: var(--fg); color: var(--bg); }
 .skip:focus { left: 16px; }
 
-/* Links inside running text: lilac with a quiet underline */
-.lede a, .note a, .source a, .state-msg a, .row-links a, .profile-meta a, .panel dd a, .foot__bottom a, #pick-note a {
-  color: var(--accent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); transition: border-color 0.2s, color 0.2s;
-}
-.lede a:hover, .note a:hover, .source a:hover, .state-msg a:hover, .row-links a:hover, .profile-meta a:hover, .panel dd a:hover, .foot__bottom a:hover, #pick-note a:hover { border-bottom-color: currentColor; }
+/* Links in running text: lilac and underlined (the CF site's .prose a) */
+.lede a, .state-msg a, .profile-meta a, .panel dd a { color: var(--accent); border-bottom: 1px solid currentColor; }
+/* Links that stand alone (source lines, evidence links): the CF site's
+   .link, white with a grey underline that turns lilac on hover */
+.source a, .note a, .row-links a { color: var(--fg); border-bottom: 1px solid var(--line-2); padding-bottom: 2px; transition: border-color 0.2s, color 0.2s; }
+.source a:hover, .note a:hover, .row-links a:hover { color: var(--accent); border-color: var(--accent); }
+/* The footer's bottom line: dim like the words around it, white on hover;
+   an underline a little quieter than the text marks them as links */
+.foot__bottom a { border-bottom: 1px solid var(--line-2); border-bottom-color: color-mix(in srgb, currentColor 75%, transparent); transition: border-color 0.2s, color 0.2s; }
+.foot__bottom a:hover { color: var(--fg); border-bottom-color: currentColor; }
 .ext::after { content: "↗"; margin-left: 4px; font-size: 0.85em; opacity: 0.7; }
 
 /* Atmosphere: the soft yellow wash, fixed behind every page */
@@ -171,11 +180,10 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 /* ---- Small type pieces ---- */
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .eyebrow::before { content: ""; flex: none; width: 6px; height: 6px; transform: rotate(45deg); background: var(--mark); }
-.lede { font-size: 18px; line-height: 1.6; color: var(--muted); max-width: 700px; }
+.lede { font-size: 18px; line-height: 1.6; color: var(--muted); max-width: 700px; overflow-wrap: break-word; }
 .crumbs { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--dim); }
-.crumbs a { transition: color 0.2s; }
 .crumbs a:hover { color: var(--fg); }
-.source, .note { font-family: var(--mono); font-size: 11.5px; line-height: 1.7; color: var(--dim); }
+.source, .note { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
 .source { margin-top: 14px; }
 .field-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 
@@ -202,19 +210,21 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 
 /* ---- Buttons: one height, one radius, one arrow ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: var(--btn-h); padding: 0 20px; border-radius: var(--r-pill); border: 1px solid transparent; background: none; color: var(--fg); font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s, filter 0.2s; }
-.btn svg { flex: none; }
 .arr { display: inline-block; transition: transform 0.25s var(--ease); }
-.btn:hover .arr, .more:hover .arr { transform: translateX(3px); }
+.btn:hover .arr, .more:hover .arr, .card:hover .more .arr { transform: translateX(3px); }
 .btn--cta { background: var(--cta-bg); color: var(--cta-fg); }
-.btn--cta:hover { background: color-mix(in srgb, var(--cta-bg) 88%, var(--cta-fg)); }
+.btn--cta:hover { background: var(--cta-hover); }
 .btn--yellow { background: var(--c-yellow); color: var(--c-black); }
 .btn--yellow:hover { filter: brightness(1.05); }
 .btn--ghost { border-color: var(--line-2); }
 .btn--ghost:hover { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .btn--sm { height: 36px; padding: 0 14px; font-size: 14px; }
 .ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.linkish { background: none; border: 0; padding: 0 0 1px; color: var(--accent); font: inherit; cursor: pointer; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
-.linkish:hover { border-bottom-color: currentColor; }
+.linkish { background: none; border: 0; padding: 0 0 2px; color: var(--fg); font: inherit; cursor: pointer; border-bottom: 1px solid var(--line-2); transition: border-color 0.2s, color 0.2s; }
+.linkish:hover { color: var(--accent); border-bottom-color: var(--accent); }
+/* Inside a sentence (no results, the matrix's compare note) it is a
+   running-text link: lilac and underlined */
+.empty .linkish, .pick-note .linkish { color: var(--accent); border-bottom-color: currentColor; line-height: normal; padding-bottom: 0; }
 
 /* Segmented control (wallet type, features shown): the CF tab group */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: var(--r-pill); border: 1px solid var(--line); }
@@ -226,32 +236,40 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 .toggle:hover { border-color: var(--line-2); color: var(--fg); }
 .toggle[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 /* Labels: wallet model, custody, form factor */
-.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--r-pill); background: var(--chip-bg); color: var(--chip-fg); font-family: var(--mono); font-size: 11px; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--r-pill); background: var(--chip-bg); color: var(--chip-fg); font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 
 /* ---- Form fields ---- */
 .field { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 8px; height: var(--btn-h); padding: 0 16px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--field-bg); color: var(--dim); transition: border-color 0.2s; }
 .field:hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
 .field:focus-within { border-color: var(--accent); }
+/* The control inside has no outline of its own, so the pill takes the
+   site's focus ring when the keyboard is on it */
+.field:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .field input, .field select { flex: 1; min-width: 0; width: 100%; height: 100%; text-overflow: ellipsis; background: transparent; border: 0; color: var(--fg); font: inherit; font-size: 14.5px; outline: none; }
 .field input::placeholder { color: var(--dim); }
 .field select { -webkit-appearance: none; appearance: none; padding-right: 22px; cursor: pointer; background: var(--chevron) no-repeat right center / 10px 10px; }
 .field select option { background: var(--surface); color: var(--fg); }
 
 /* ---- Page heroes ---- */
-.phero { padding: 160px 0 56px; }
-.phero h1 { margin: 16px 0 20px; font-size: var(--h1); font-weight: 700; line-height: 1.02; letter-spacing: -0.01em; max-width: 900px; text-wrap: balance; }
+.phero { padding: 168px 0 56px; }
+.phero h1 { margin: 16px 0 20px; font-size: var(--h1); font-weight: 700; line-height: 1.02; max-width: 900px; text-wrap: balance; }
 .phero .ctas { margin-top: 28px; }
-/* The directory's headline is a full sentence, so it runs a size down */
-.phero--directory h1 { font-size: clamp(38px, 4.4vw, 62px); line-height: 1.05; max-width: 960px; }
+/* The directory is the home page: its headline is tracked in like the CF
+   home hero, and as a full sentence it runs a size down */
+.phero--directory h1 { font-size: clamp(38px, 4.4vw, 62px); line-height: 1.05; letter-spacing: -0.01em; max-width: 960px; }
+/* A block, not inline: the headline then starts where inner pages' does */
+.phero--directory .eyebrow { display: flex; width: fit-content; }
 .phero--directory .stats { margin-top: 56px; }
 
 /* Stats: separate cards, each with what it counts */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .stat { padding: 22px 22px 20px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card); }
 .stat b { display: block; font-size: clamp(32px, 3.2vw, 44px); font-weight: 500; line-height: 1; letter-spacing: -0.01em; }
-.stat span { display: block; margin-top: 10px; font-size: 14.5px; color: var(--muted); }
-.stat small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.stat > span { display: block; margin-top: 10px; font-size: 14.5px; color: var(--muted); }
+.stat small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
+/* A file name moves to the next line whole, not split at its hyphen */
+.stat small .file { display: inline-block; }
 .stats--sm .stat b { font-size: 28px; }
 
 /* ---- Directory toolbar ---- */
@@ -273,8 +291,11 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 .card:hover::after { opacity: 1; }
 .card-head { display: flex; align-items: center; gap: 14px; }
 .card h2 { font-size: 19px; font-weight: 500; line-height: 1.3; }
-.card h2 a { transition: color 0.2s; }
-.card h2 a:hover { color: var(--accent); }
+/* The whole card is the link (as CF's a.card): the name's link is
+   stretched over it; "View listing" stays its own link on top */
+.card h2 a::before { content: ""; position: absolute; inset: 0; }
+.card .more { position: relative; z-index: 1; }
+.card:hover .more { color: var(--accent); }
 .domain { margin-top: 2px; font-family: var(--mono); font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .form-line { font-size: 14px; color: var(--muted); }
 .keylist { list-style: none; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
@@ -329,7 +350,7 @@ a.badge:hover { filter: brightness(1.3); }
 .cell-stack { display: inline-flex; gap: 4px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .unsup { white-space: nowrap; font-size: 12px; color: var(--muted); border-bottom: 1px dotted var(--faint); }
 .unsup:hover, .unsup:focus-visible { color: var(--fg); border-bottom-style: solid; }
-.nil { color: var(--faint); }
+.nil { color: var(--dim); }
 .reason-tip { position: fixed; z-index: 60; max-width: 300px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: var(--tip-shadow); font-size: 13.5px; line-height: 1.5; color: var(--muted); pointer-events: none; }
 .reason-tip strong { display: block; margin-bottom: 4px; color: var(--fg); font-weight: 500; }
 .reason-tip span { display: block; margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--accent); }
@@ -377,7 +398,7 @@ a.badge:hover { filter: brightness(1.3); }
 .profile-body { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; padding-bottom: 56px; }
 .profile-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
 .profile-side { flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; }
-.group-title { margin-bottom: 14px; }
+.group-title { margin-bottom: 16px; font-size: 26px; font-weight: 500; line-height: 1.2; }
 .feature-list { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); overflow: hidden; box-shadow: var(--lift); }
 .feature-row { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; scroll-margin-top: calc(var(--header-h) + 16px); }
 .feature-row:last-child { border-bottom: 0; }
@@ -386,7 +407,7 @@ a.badge:hover { filter: brightness(1.3); }
 .feature-top .name { font-weight: 500; font-size: 15.5px; }
 .feature-top .fid { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid transparent; font-family: var(--mono); font-size: 11px; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid transparent; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 .pill svg { width: 12px; height: 12px; }
 .pill--proof, .pill--attested { background: var(--yes-tint); color: var(--yes); }
 .pill--unsupported { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--muted); }
@@ -419,7 +440,7 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .foot { border-top: 1px solid var(--line); padding: 72px 0 32px; margin-top: 40px; }
 .foot__grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
 .foot__brand img { display: block; height: 28px; width: auto; }
-.foot__brand p { margin-top: 16px; font-size: 14.5px; color: var(--muted); max-width: 300px; }
+.foot__brand p { margin-top: 16px; font-size: 14.5px; color: var(--muted); max-width: 280px; }
 .foot h4 { margin-bottom: 14px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
 .foot ul { list-style: none; margin: 0; padding: 0; }
 .foot li { margin: 9px 0; }
@@ -428,12 +449,11 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .socials { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .socials a { height: 34px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line-2); display: inline-flex; align-items: center; font-size: 13px; color: var(--muted); transition: color 0.2s, border-color 0.2s; }
 .socials a:hover { color: var(--fg); border-color: var(--fg); }
-.foot__bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--dim); }
+.foot__bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--dim); }
 .foot__bottom code { color: inherit; }
 
 /* ---- Loading / error ---- */
-.state-msg { padding: 160px var(--gutter) 40px; color: var(--muted); }
-.state-msg h1 { margin-bottom: 12px; font-size: var(--h2); font-weight: 500; line-height: 1.1; color: var(--fg); }
+.state-msg { padding: 168px var(--gutter) 40px; color: var(--muted); }
 
 /* ---- Motion: one-shot entrance, opacity + transform only ---- */
 .fade { opacity: 0; transform: translateY(10px); animation: fadeUp 0.7s var(--ease) forwards; }
@@ -441,9 +461,20 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .fade.d2 { animation-delay: 0.16s; }
 .fade.d3 { animation-delay: 0.24s; }
 @keyframes fadeUp { to { opacity: 1; transform: none; } }
+/* Below the hero, blocks rise in as they scroll into view (app.js adds .is-in) */
+.rv { opacity: 0; transform: translateY(20px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+.rv.is-in { opacity: 1; transform: none; }
+/* A printout shows every block, whether or not it has been scrolled to
+   (.fade needs nothing: its entrance has long finished by then), and the
+   floating nav once at the top rather than over each page's first lines */
+@media print {
+  .rv { opacity: 1; transform: none; transition: none; }
+  .navwrap { position: absolute; }
+  .progress { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .fade { opacity: 1; transform: none; animation: none; }
+  .fade, .rv { opacity: 1; transform: none; animation: none; transition: none; }
   .card:hover { transform: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
@@ -454,22 +485,22 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
   .nav__menu { display: none; }
   .burger { display: block; }
   .nav__net { display: none; }
-  .nav.is-open .nav__menu { display: flex; flex-direction: column; position: absolute; top: 66px; left: 0; right: 0; max-height: calc(100vh - 100px); overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 20px; padding: 10px; box-shadow: var(--shadow); }
-  .nav.is-open .nav__menu .trig { width: 100%; height: 44px; }
+  .nav.is-open .nav__menu { display: flex; flex-direction: column; position: absolute; top: 66px; left: 0; right: 0; max-height: calc(100vh - 100px); overflow: auto; background: var(--surface); border: 1px solid var(--line-2); border-radius: 20px; padding: 10px; box-shadow: var(--lift); }
+  .nav.is-open .nav__menu .trig { width: 100%; height: 44px; justify-content: space-between; }
   .nav__menu .menu-only--net { display: block; }
   .foot__grid { grid-template-columns: repeat(3, 1fr); }
   .foot__brand { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   :root { --gutter: 20px; }
-  .phero { padding: 128px 0 40px; }
+  .phero { padding: 132px 0 40px; }
+  .state-msg { padding-top: 132px; }
   .phero--directory .stats { margin-top: 40px; }
   .sec { padding: 80px 0; }
   .step { padding: 20px 20px 20px 60px; }
   .step::before { left: 20px; top: 22px; }
   .toolbar .field, .toolbar .field--need, .toolbar .field--sort { flex: 1 1 100%; }
   .feature-row { padding: 16px 18px; }
-  .foot { padding-top: 56px; }
   .foot__grid { grid-template-columns: 1fr 1fr; }
   .profile-id .mono-tile { width: 56px; height: 56px; font-size: 19px; }
 }
@@ -477,13 +508,8 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
   /* The yellow button moves into the menu, so the capsule fits */
   .nav__right .btn--yellow { display: none; }
   .nav__menu .menu-only--cta { display: block; margin-top: 6px; }
-  .nav.is-open .nav__menu .menu-only--cta .trig { justify-content: space-between; background: var(--c-yellow); color: var(--c-black); font-weight: 500; }
+  .nav.is-open .nav__menu .menu-only--cta .trig { background: var(--c-yellow); color: var(--c-black); font-weight: 500; }
   .nav { padding-left: 16px; }
   .brand { gap: 10px; }
   .brand-logo { height: 22px; }
-  .stats { grid-template-columns: 1fr 1fr; }
-  .stat { padding: 18px 16px 16px; }
-  .stat span { font-size: 13.5px; }
-  .profile-head .ctas { width: 100%; }
-  .profile-head .ctas .btn { flex: 1 1 auto; }
 }

@@ -12,7 +12,7 @@ this repo only holds the site that displays it.
 
 Filters are kept in the URL, so any filtered view can be shared as a link.
 
-The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, white primary buttons, lilac for links and labels, and Canton Yellow kept for the "List your wallet" button and the small diamond markers. Dark is the default, as on the CF site; the sun/moon button in the nav switches to the Canton Foundation light palette (Canton White, with a deeper purple, `#6A3FE0`, for links, labels and statuses), and the choice is remembered in the browser (`localStorage` key `wallets-theme`). Colours, radii and type sizes are the tokens in `:root` (dark) and `:root[data-theme="light"]` in `assets/styles.css`.
+The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, white primary buttons, lilac for labels and for links in running text, and Canton Yellow kept for the "List your wallet" button and the small diamond markers. Dark is the default, as on the CF site; the sun/moon button in the nav switches to the Canton Foundation light palette (Canton White, with a deeper purple, `#6A3FE0`, for links, labels and statuses), and the choice is remembered in the browser (`localStorage` key `wallets-theme`). Colours, radii and type sizes are the tokens in `:root` (dark) and `:root[data-theme="light"]` in `assets/styles.css`.
 
 ## Files
 
@@ -20,6 +20,7 @@ The look follows the Canton Foundation site theme: IBM Plex Sans and Plex Mono, 
 index.html  matrix.html  wallet.html   page shells (all drawing happens in app.js)
 assets/styles.css                     theme tokens in :root + all styles
 assets/app.js                         loads data.json and renders each page
+assets/theme.js                       applies the saved light/dark choice before the page paints
 assets/Canton-Foundation-Logo-Light.svg  CF's Light logo (white lines in the C), shown in the dark theme
 assets/Canton-Foundation-Logo-Dark.svg   CF's Dark logo (black lines in the C), shown in the light theme
 assets/canton-symbol-yellow.png       favicon, the yellow Canton symbol (same as the CF site)
@@ -85,4 +86,6 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-After changing `styles.css` or `app.js`, bump the `?v=` number (currently 15) in the three HTML files so browsers fetch the new version. The two CF logo paths in `app.js` (`LOGO`) carry the same number: bump it there as well when you replace a CF logo file. Wallet logos don't need this: rebuilding `data.json` updates their fingerprints.
+After changing `styles.css`, `app.js` or `theme.js`, bump the `?v=` number (currently 16) in the three HTML files so browsers fetch the new version. The two CF logo paths in `app.js` (`LOGO`) carry the same number: bump it there as well when you replace a CF logo file. Wallet logos don't need this: rebuilding `data.json` updates their fingerprints.
+
+Each page starts with a Content-Security-Policy (a meta tag, because GitHub Pages can't send headers): scripts, styles, fonts, images and data may only come from this site, and inline scripts and `style="…"` attributes are blocked. Keep scripts in files under `assets/` and style through `styles.css`; anything loaded from another site must be added to the policy in all three pages.
