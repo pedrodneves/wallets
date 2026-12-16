@@ -16,11 +16,15 @@
   const CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md";
   const LIST_URL = CONTRIBUTING + "#applying-as-a-new-wallet-provider";
   const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
-  // CF logos, as in the Canton Foundation logo pack. CF names them by the
-  // logo's own colour: the Light logo (white lines between the diamonds of
-  // the C) is for dark backgrounds, the Dark logo (black lines) for light
-  // ones. ?v= is the HTML's version number, so a new logo is never stale.
-  const LOGO = { dark: "assets/Canton-Foundation-Logo-Light.svg?v=16", light: "assets/Canton-Foundation-Logo-Dark.svg?v=16" };
+  // CF logos. Dark theme: the yellow C beside the white wordmark. Light
+  // theme and print: the logo pack's Dark logo (black lines between the
+  // diamonds of the C), since yellow and white vanish on a light page.
+  // ?v= is the HTML's version number, so a new logo is never stale.
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Yellow.png?v=17", light: "assets/Canton-Foundation-Logo-Dark.svg?v=17" };
+  // Both CF logos for one spot; styles.css shows the one that fits. Neither
+  // is lazy: a theme switch or a printout then never waits for its logo.
+  const cfLogos = (cls, w, h) => ["dark", "light"].map((t) =>
+    `<img class="cf-logo on-${t}${cls ? " " + cls : ""}" src="${LOGO[t]}" alt="Canton Foundation" width="${w}" height="${h}">`).join("");
   // Browser UI colour (<meta name="theme-color">) for each theme.
   const THEME_COLOR = { dark: "#030206", light: "#F5F4EF" };
 
@@ -146,7 +150,7 @@
     document.getElementById("site-header").innerHTML = `
       <nav class="nav" aria-label="Main">
         <a class="brand" href="index.html" aria-label="Canton Foundation Wallet Directory, home">
-          <img class="brand-logo" data-logo src="${LOGO[currentTheme()]}" alt="Canton Foundation" width="94" height="26">
+          ${cfLogos("brand-logo", 94, 26)}
           <span class="brand-divider" aria-hidden="true"></span>
           <span class="brand-title">Wallet Directory</span>
         </a>
@@ -220,8 +224,8 @@
     return document.documentElement.dataset.theme === "light" ? "light" : "dark";
   }
 
-  // Show the theme the button switches TO, and match the wordmark and the
-  // browser's UI colour to the theme that is on.
+  // Show the theme the button switches TO, and match the browser's UI
+  // colour to the theme that is on (styles.css swaps the CF logo).
   function paintTheme() {
     const theme = currentTheme(), next = theme === "light" ? "dark" : "light";
     const btn = document.getElementById("theme-toggle");
@@ -230,7 +234,6 @@
       btn.setAttribute("aria-label", `Switch to ${next} theme`);
       btn.title = `Switch to ${next} theme`;
     }
-    document.querySelectorAll("img[data-logo]").forEach((img) => { img.src = LOGO[theme]; });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = THEME_COLOR[theme];
   }
@@ -297,7 +300,7 @@
       <div class="wrap">
         <div class="foot__grid">
           <div class="foot__brand">
-            <img data-logo src="${LOGO[currentTheme()]}" alt="Canton Foundation" width="101" height="28" loading="lazy">
+            ${cfLogos("", 101, 28)}
             <p>Canton Network wallet providers, the features they support, and the public evidence behind each claim.</p>
             <div class="socials">
               <a href="https://www.linkedin.com/company/106042105/" target="_blank" rel="noopener">LinkedIn</a>
