@@ -20,7 +20,7 @@
   // theme and print: the logo pack's Dark logo (black lines between the
   // diamonds of the C), since yellow and white vanish on a light page.
   // ?v= is the HTML's version number, so a new logo is never stale.
-  const LOGO = { dark: "assets/Canton-Foundation-Logo-Yellow.png?v=17", light: "assets/Canton-Foundation-Logo-Dark.svg?v=17" };
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Yellow.png?v=18", light: "assets/Canton-Foundation-Logo-Dark.svg?v=18" };
   // Both CF logos for one spot; styles.css shows the one that fits. Neither
   // is lazy: a theme switch or a printout then never waits for its logo.
   const cfLogos = (cls, w, h) => ["dark", "light"].map((t) =>
@@ -41,8 +41,9 @@
     check: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     shield: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.5l4.5 1.8v3.4c0 2.8-2 4.8-4.5 5.8-2.5-1-4.5-3-4.5-5.8V3.3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
     cross: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    sun: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
-    moon: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    // The theme switch's icons, as in the Development Fund dashboard
+    sun: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    moon: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   };
 
@@ -137,16 +138,20 @@
 
   // ---- Shared chrome: header and footer ---------------------------------
 
-  // The floating capsule nav, as on the Canton Foundation site. Below 980px
-  // the links fold into the burger menu; below 560px the yellow "List your
-  // wallet" button moves into that menu too (the "menu-only" items).
-  // The current page's link is marked; a wallet page sits under the
-  // directory, so there the Directory link is marked as the current section.
+  // The floating capsule nav, laid out as in the Canton Foundation's
+  // Development Fund dashboard. On a bar of 1100px or less the links fold
+  // into the burger menu; below 320px the yellow "List your wallet" button
+  // moves into that menu too (the "menu-only" items). styles.css has the
+  // other narrow-bar steps. The current page's link is marked; a wallet page
+  // sits under the directory, so there Directory is the current section.
   function renderHeader(page) {
     const current = (key) => page === key ? ' aria-current="page"'
       : page === "wallet" && key === "directory" ? ' aria-current="true"' : "";
     const link = (href, label, key) =>
       `<li><a class="trig" href="${href}"${current(key)}>${label}</a></li>`;
+    // One half of the Dark | Light switch, pressed when its theme is on
+    const themeButton = (value, label, icon) =>
+      `<button type="button" value="${value}" aria-pressed="${currentTheme() === value}" aria-label="${label} theme">${icon}<span>${label}</span></button>`;
     document.getElementById("site-header").innerHTML = `
       <nav class="nav" aria-label="Main">
         <a class="brand" href="index.html" aria-label="Canton Foundation Wallet Directory, home">
@@ -162,9 +167,12 @@
           <li class="menu-only menu-only--cta"><a class="trig" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a></li>
         </ul>
         <div class="nav__right">
-          <a class="nav__net" href="${REPO}" target="_blank" rel="noopener">GitHub <span class="ext" aria-hidden="true"></span></a>
-          <button type="button" class="theme-btn" id="theme-toggle"></button>
-          <a class="btn btn--yellow btn--sm" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet <span class="arr" aria-hidden="true">→</span></a>
+          <a class="nav__net" href="${REPO}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+          <div class="theme-switch" role="group" aria-label="Colour theme">
+            ${themeButton("dark", "Dark", ICON.moon)}
+            ${themeButton("light", "Light", ICON.sun)}
+          </div>
+          <a class="nav-cta" href="${LIST_URL}" target="_blank" rel="noopener">List your wallet</a>
           <button type="button" class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span></button>
         </div>
       </nav>`;
@@ -214,7 +222,7 @@
   // ---- Light / dark theme ----------------------------------------------
   // The current theme lives on <html data-theme="…">. assets/theme.js, loaded
   // in each page's <head>, sets it before anything is drawn (no flash of the
-  // wrong theme); these functions handle the nav's sun/moon button afterwards.
+  // wrong theme); these functions handle the nav's Dark | Light switch afterwards.
   // Dark is the default, as on the Canton Foundation site.
 
   const THEME_KEY = "wallets-theme";   // localStorage key for the choice
@@ -224,30 +232,29 @@
     return document.documentElement.dataset.theme === "light" ? "light" : "dark";
   }
 
-  // Show the theme the button switches TO, and match the browser's UI
-  // colour to the theme that is on (styles.css swaps the CF logo).
+  // Press the switch's button for the theme that is on, and match the
+  // browser's UI colour to it (styles.css swaps the CF logo).
   function paintTheme() {
-    const theme = currentTheme(), next = theme === "light" ? "dark" : "light";
-    const btn = document.getElementById("theme-toggle");
-    if (btn) {
-      btn.innerHTML = next === "light" ? ICON.sun : ICON.moon;
-      btn.setAttribute("aria-label", `Switch to ${next} theme`);
-      btn.title = `Switch to ${next} theme`;
-    }
+    const theme = currentTheme();
+    document.querySelectorAll(".theme-switch button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.value === theme));
+    });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = THEME_COLOR[theme];
   }
 
-  // Flip the theme, remember it, repaint.
-  function toggleTheme() {
-    document.documentElement.dataset.theme = currentTheme() === "light" ? "dark" : "light";
-    try { localStorage.setItem(THEME_KEY, currentTheme()); } catch (e) { /* private mode: still works for this visit */ }
+  // Show a theme, remember it, repaint.
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* private mode: still works for this visit */ }
     paintTheme();
   }
 
   function setupThemeToggle() {
     paintTheme();
-    document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+    document.querySelectorAll(".theme-switch button").forEach((b) => {
+      b.addEventListener("click", () => { if (b.value !== currentTheme()) setTheme(b.value); });
+    });
   }
 
   // Soft spotlight on wallet cards that follows the pointer (CSS reads
