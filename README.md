@@ -23,7 +23,7 @@ assets/app.js                         loads data.json and renders each page
 assets/theme.js                       applies the saved light/dark choice before the page paints
 assets/Canton-Foundation-Logo-Yellow.png  CF logo with the yellow C and white wordmark, shown in the dark theme
 assets/Canton-Foundation-Logo-Dark.svg    CF's Dark logo (black lines in the C), shown in the light theme and in print
-assets/canton-symbol-yellow.png       favicon, the yellow Canton symbol (same as the CF site)
+assets/favicon-cf.png                 favicon, the "CF" mark (same file as the CF Development Fund dashboard)
 assets/favicon.png                    square Canton "C", used as the home-screen icon
 assets/fonts/                         IBM Plex Sans + Mono (woff2) and their licence, OFL.txt
 assets/logos/                         wallet logos, named by listing slug (see below)
