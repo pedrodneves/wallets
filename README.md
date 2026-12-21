@@ -21,8 +21,8 @@ index.html  matrix.html  wallet.html   page shells (all drawing happens in app.j
 assets/styles.css                     theme tokens in :root + all styles
 assets/app.js                         loads data.json and renders each page
 assets/theme.js                       applies the saved light/dark choice before the page paints
-assets/Canton-Foundation-Logo-Yellow.png  CF logo with the yellow C and white wordmark, shown in the dark theme
-assets/Canton-Foundation-Logo-Dark.svg    CF's Dark logo (black lines in the C), shown in the light theme and in print
+assets/Canton-Foundation-Logo-Light.svg   CF logo, grey with white lines, shown in the dark theme
+assets/Canton-Foundation-Logo-Dark.svg    CF logo, grey with lines in Canton Black, shown in the light theme and in print
 assets/favicon-cf.png                 favicon, the "CF" mark (same file as the CF Development Fund dashboard)
 assets/favicon.png                    square Canton "C", used as the home-screen icon
 assets/fonts/                         IBM Plex Sans + Mono (woff2) and their licence, OFL.txt
@@ -86,6 +86,6 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-After changing `styles.css`, `app.js` or `theme.js`, bump the `?v=` number (currently 18) in the three HTML files so browsers fetch the new version. The two CF logo paths in `app.js` (`LOGO`) carry the same number: bump it there as well when you replace a CF logo file. Wallet logos don't need this: rebuilding `data.json` updates their fingerprints.
+After changing `styles.css`, `app.js` or `theme.js`, bump the `?v=` number (currently 19) in the three HTML files so browsers fetch the new version. The two CF logo paths in `app.js` (`LOGO`) carry the same number: bump it there as well when you replace a CF logo file. Wallet logos don't need this: rebuilding `data.json` updates their fingerprints.
 
 Each page starts with a Content-Security-Policy (a meta tag, because GitHub Pages can't send headers): scripts, styles, fonts, images and data may only come from this site, and inline scripts and `style="…"` attributes are blocked. Keep scripts in files under `assets/` and style through `styles.css`; anything loaded from another site must be added to the policy in all three pages.

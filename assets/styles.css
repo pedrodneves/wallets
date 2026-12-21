@@ -198,8 +198,8 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--fg); }
 .navwrap.is-solid .nav { background: var(--nav-solid); border-color: var(--line-2); }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--fg); }
 .brand-logo { display: block; height: 26px; width: auto; flex: none; }
-/* The CF logo is drawn twice (app.js): the yellow C for the dark theme, the
-   one with black lines for the light theme (and for print, further down) */
+/* The CF logo is drawn twice (app.js): with white lines for the dark theme,
+   with Canton Black lines for the light theme (and for print, further down) */
 .cf-logo.on-light, :root[data-theme="light"] .cf-logo.on-dark { display: none; }
 :root[data-theme="light"] .cf-logo.on-light { display: block; }
 .brand-divider { flex: none; width: 1px; height: 22px; background: var(--line-2); }
@@ -483,8 +483,8 @@ details.test p { margin-top: 8px; font-size: 14px; color: var(--muted); }
 /* A printout shows every block, whether or not it has been scrolled to
    (.fade needs nothing: its entrance has long finished by then), the
    floating nav once at the top rather than over each page's first lines
-   (without the theme switch), and the CF logo with black lines, as the
-   yellow C and the white wordmark would vanish on white paper */
+   (without the theme switch), and the CF logo with Canton Black lines, as
+   white lines would vanish on white paper */
 @media print {
   .rv { opacity: 1; transform: none; transition: none; }
   .navwrap { position: absolute; }

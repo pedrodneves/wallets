@@ -16,11 +16,12 @@
   const CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md";
   const LIST_URL = CONTRIBUTING + "#applying-as-a-new-wallet-provider";
   const VERIFY_URL = CONTRIBUTING + "#third-party-verification";
-  // CF logos. Dark theme: the yellow C beside the white wordmark. Light
-  // theme and print: the logo pack's Dark logo (black lines between the
-  // diamonds of the C), since yellow and white vanish on a light page.
-  // ?v= is the HTML's version number, so a new logo is never stale.
-  const LOGO = { dark: "assets/Canton-Foundation-Logo-Yellow.png?v=18", light: "assets/Canton-Foundation-Logo-Dark.svg?v=18" };
+  // CF logos: the grey mark from the CF logo pack, as on the CF Development
+  // Fund dashboard. Dark theme: the pack's Light logo, with white lines
+  // between the diamonds of the C. Light theme and print: its Dark logo,
+  // with lines in Canton Black. ?v= is the HTML's version number, so a new
+  // logo is never stale.
+  const LOGO = { dark: "assets/Canton-Foundation-Logo-Light.svg?v=19", light: "assets/Canton-Foundation-Logo-Dark.svg?v=19" };
   // Both CF logos for one spot; styles.css shows the one that fits. Neither
   // is lazy: a theme switch or a printout then never waits for its logo.
   const cfLogos = (cls, w, h) => ["dark", "light"].map((t) =>
